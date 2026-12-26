@@ -1,15 +1,17 @@
 from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
-from django.shortcuts import get_object_or_404, redirect, render
 from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+
 from .domain import (
     S,
     apply_booking,
@@ -23,7 +25,7 @@ from .domain import (
     unavailable,
 )
 from .forms import AssetForm, BookingForm, LabForm, SignIn, SignUp, TicketForm
-from .models import Asset, Lab, Member, Reply, Work
+from .models import Asset, Member, Reply, Work
 
 
 def entry(request, register=False):
@@ -60,8 +62,6 @@ def entry(request, register=False):
         {
             "form": form,
             "register": register,
-            "count": Asset.objects.count(),
-            "lab_count": Lab.objects.count(),
         },
     )
 
@@ -132,6 +132,30 @@ def catalog(request):
     )
 
 
+def render_asset(request, asset, form=None, work_error=None):
+    now = timezone.localtime().replace(second=0, microsecond=0)
+    history = asset.events.select_related("author")
+    if not request.user.employee:
+        history = history.filter(booking__user=request.user)
+    schedule = asset.bookings.filter(
+        Q(state=S.OUT) | Q(state=S.READY, end__gt=now)
+    ).order_by("start")
+    return render(
+        request,
+        "asset.html",
+        {
+            "item": asset,
+            "display_status": asset_status(asset),
+            "form": form,
+            "schedule": schedule,
+            "events": history[:30],
+            "work": asset.works.filter(finished__isnull=True).first(),
+            "work_error": work_error,
+            "nav": "catalog",
+        },
+    )
+
+
 @login_required
 def asset_detail(request, pk):
     asset = get_object_or_404(assets_for(request.user), pk=pk)
@@ -168,25 +192,7 @@ def asset_detail(request, pk):
                         request, "Заявка отправлена сотруднику лаборатории."
                     )
                     return redirect("booking", b.pk)
-    history = asset.events.select_related("author")
-    if not request.user.employee:
-        history = history.filter(booking__user=request.user)
-    schedule = asset.bookings.filter(
-        Q(state=S.OUT) | Q(state=S.READY, end__gt=now)
-    ).order_by("start")
-    return render(
-        request,
-        "asset.html",
-        {
-            "item": asset,
-            "display_status": asset_status(asset),
-            "form": form,
-            "schedule": schedule,
-            "events": history[:30],
-            "work": asset.works.filter(finished__isnull=True).first(),
-            "nav": "catalog",
-        },
-    )
+    return render_asset(request, asset, form)
 
 
 @login_required
@@ -272,18 +278,27 @@ def bookings(request):
 @login_required
 def booking_detail(request, pk):
     b = get_object_or_404(bookings_for(request.user), pk=pk)
+    error = None
     if request.method == "POST":
         try:
             apply_booking(request.user, b.pk, request.POST.get("action"), request.POST)
         except ValidationError as err:
-            messages.error(request, err.messages[0])
+            error = err.messages[0]
+            b.refresh_from_db()
         else:
             messages.success(request, "Изменения сохранены.")
-        return redirect("booking", pk)
+            return redirect("booking", pk)
     return render(
         request,
         "booking.html",
-        {"b": b, "events": b.events.select_related("author"), "nav": "bookings"},
+        {
+            "b": b,
+            "events": b.events.select_related("author"),
+            "nav": "bookings",
+            "error": error,
+            "submitted": request.POST,
+            "selected_kit": request.POST.getlist("kit") if error else b.issued_kit,
+        },
     )
 
 
@@ -349,7 +364,7 @@ def work_change(request, pk):
             request.POST.get("result"),
         )
     except ValidationError as err:
-        messages.error(request, err.messages[0])
+        return render_asset(request, asset, work_error=err.messages[0])
     else:
         messages.success(request, "Состояние и история прибора обновлены.")
     return redirect("asset", pk)
@@ -407,6 +422,7 @@ def ticket_new(request):
 @login_required
 def ticket_detail(request, pk):
     ticket = get_object_or_404(tickets_for(request.user), pk=pk)
+    reply_error = None
     if request.method == "GET" and "after" in request.GET:
         cursor = request.GET["after"]
         if not cursor.isascii() or not cursor.isdecimal() or len(cursor) > 18:
@@ -429,19 +445,23 @@ def ticket_detail(request, pk):
             else:
                 body = request.POST.get("body", "").strip()
                 if ticket.closed or not 1 <= len(body) <= 2000:
-                    messages.error(
-                        request, "Обращение закрыто или текст сообщения пуст."
+                    reply_error = (
+                        "Обращение уже закрыто."
+                        if ticket.closed
+                        else "Введите сообщение длиной от 1 до 2000 символов."
                     )
-                    return redirect("ticket", pk)
-                Reply.objects.create(ticket=ticket, author=request.user, body=body)
-            ticket.updated = timezone.now()
-            ticket.save()
-        return redirect("ticket", pk)
+                else:
+                    Reply.objects.create(ticket=ticket, author=request.user, body=body)
+            if not reply_error:
+                ticket.updated = timezone.now()
+                ticket.save()
+                return redirect("ticket", pk)
     return render(
         request,
         "ticket.html",
         {
             "ticket": ticket,
+            "reply_error": reply_error,
             "replies": ticket.replies.select_related("author"),
             "nav": "tickets",
         },
@@ -453,6 +473,7 @@ def team(request):
     if not request.user.head:
         raise PermissionDenied
     labs = labs_for(request.user)
+    assignment_error = None
     if request.method == "POST":
         if not request.POST.get("lab", "").isdecimal():
             raise Http404
@@ -461,9 +482,11 @@ def team(request):
             username=request.POST.get("email", "").strip().lower()
         ).first()
         if not member:
-            messages.error(request, "Пользователь должен сначала зарегистрироваться.")
+            assignment_error = "Пользователь должен сначала зарегистрироваться."
         elif member.head:
-            messages.error(request, "У пользователя уже есть права заведующего.")
+            assignment_error = "У пользователя уже есть права заведующего."
+        elif request.POST.get("action") not in {"add", "remove"}:
+            assignment_error = "Выберите действие."
         else:
             with transaction.atomic():
                 if request.POST.get("action") == "remove":
@@ -475,11 +498,20 @@ def team(request):
                 )
                 member.save(update_fields=["role"])
             messages.success(request, "Права обновлены.")
-        return redirect("team")
+            return redirect("team")
     staff = (
         Member.objects.filter(labs__in=labs)
         .distinct()
         .prefetch_related("labs")
         .order_by("name")
     )
-    return render(request, "team.html", {"staff": staff, "labs": labs, "nav": "team"})
+    return render(
+        request,
+        "team.html",
+        {
+            "staff": staff,
+            "labs": labs,
+            "nav": "team",
+            "assignment_error": assignment_error,
+        },
+    )

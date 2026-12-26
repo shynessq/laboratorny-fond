@@ -1,16 +1,41 @@
 {% load static fund_ui %}<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#183985"><title>{% block title %}Лабфонд{% endblock %} · Лабораторный фонд</title><link rel="icon" href="{% static 'icons/layers.svg' %}"><link rel="stylesheet" href="{% static 'fund.css' %}"></head>
-<body>{% if user.is_authenticated %}<a class="skip" href="#content">К содержимому</a>
-<div class="shell"><aside class="rail"><a class="brand" href="{% url 'home' %}">{% icon 'layers' %}Лабфонд</a>
-<nav aria-label="Разделы">
-<a {% if nav == 'catalog' %}aria-current="page"{% endif %} href="{% url 'catalog' %}">{% icon 'boxes' %}Каталог</a>
-<a {% if nav == 'bookings' %}aria-current="page"{% endif %} href="{% url 'bookings' %}">{% icon 'clipboard-list' %}{% if user.employee %}Заявки и выдачи{% else %}Мои заявки{% endif %}</a>
-<a {% if nav == 'labs' %}aria-current="page"{% endif %} href="{% url 'labs' %}">{% icon 'building-2' %}Лаборатории</a>
-{% if user.employee %}<a {% if nav == 'maintenance' %}aria-current="page"{% endif %} href="{% url 'maintenance' %}">{% icon 'wrench' %}Обслуживание</a>{% endif %}
-<a {% if nav == 'tickets' %}aria-current="page"{% endif %} href="{% url 'tickets' %}">{% icon 'messages-square' %}Обращения</a>
-{% if user.head %}<a {% if nav == 'team' %}aria-current="page"{% endif %} href="{% url 'team' %}">{% icon 'users' %}Сотрудники</a>{% endif %}</nav>
-<div class="account"><div class="avatar">{{ user.name|first }}</div><div><strong>{{ user.name }}</strong><small>{{ user.get_role_display }}</small></div><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="bare" title="Выйти" aria-label="Выйти">{% icon 'log-out' %}</button></form></div></aside>
-<div class="area"><header class="top"><span>Лабораторный фонд</span><span>{{ user.get_role_display }}</span></header>
-<main id="content">{% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
-{% block content %}{% endblock %}</main></div></div>{% else %}{% block guest %}{% endblock %}{% endif %}</body></html>
-
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f6f5">
+  <title>{% block title %}Лабфонд{% endblock %} · Лабораторный фонд</title>
+  <link rel="icon" href="{% static 'icons/layers.svg' %}">
+  <script src="{% static 'theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'fund.css' %}?v=asc2">
+</head>
+<body>
+{% if user.is_authenticated %}
+<a class="skip" href="#content">К содержимому</a>
+<div class="shell">
+  <aside class="rail">
+    <div class="identity">{% include 'wordmark.html' %}<small>Лабораторный фонд</small></div>
+    <nav aria-label="Разделы">
+      <a {% if nav == 'catalog' %}aria-current="page"{% endif %} href="{% url 'catalog' %}">{% icon 'boxes' %}Каталог</a>
+      <a {% if nav == 'bookings' %}aria-current="page"{% endif %} href="{% url 'bookings' %}">{% icon 'clipboard-list' %}{% if user.employee %}Заявки и выдачи{% else %}Мои заявки{% endif %}</a>
+      <a {% if nav == 'labs' %}aria-current="page"{% endif %} href="{% url 'labs' %}">{% icon 'building-2' %}Лаборатории</a>
+      {% if user.employee %}<a {% if nav == 'maintenance' %}aria-current="page"{% endif %} href="{% url 'maintenance' %}">{% icon 'wrench' %}Обслуживание</a>{% endif %}
+      <a {% if nav == 'tickets' %}aria-current="page"{% endif %} href="{% url 'tickets' %}">{% icon 'messages-square' %}Обращения</a>
+      {% if user.head %}<a {% if nav == 'team' %}aria-current="page"{% endif %} href="{% url 'team' %}">{% icon 'users' %}Сотрудники</a>{% endif %}
+    </nav>
+    <details class="account">
+      <summary aria-label="Меню профиля"><span class="avatar">{{ user.name|first }}</span><span class="account-name"><strong>{{ user.name }}</strong><small>{{ user.get_role_display }}</small></span></summary>
+      <div class="profile-panel">
+        <p>{{ user.name }}<small>{{ user.get_role_display }}</small></p>
+        {% include 'theme.html' %}
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="bare">{% icon 'log-out' %}Выйти</button></form>
+      </div>
+    </details>
+  </aside>
+  <div class="area"><main id="content">
+    {% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main></div>
+</div>
+{% else %}{% block guest %}{% endblock %}{% endif %}
+</body></html>

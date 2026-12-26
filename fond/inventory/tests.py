@@ -127,3 +127,20 @@ class WorkflowTests(TestCase):
             403,
         )
         self.assertEqual(ticket.replies.count(), 2)
+
+    def test_return_error_preserves_inspection(self):
+        booking = self.reserve()
+        booking.state = Booking.State.OUT
+        booking.issued_kit = self.a.parts
+        booking.save()
+        self.client.force_login(self.tech)
+        url = reverse("booking", args=[booking.pk])
+        response = self.client.post(
+            url, {"action": "return", "kit": ["Прибор"], "result": "defect"}
+        )
+        self.assertContains(response, "Опишите повреждение или недостачу.")
+        self.assertEqual(response.context["selected_kit"], ["Прибор"])
+        self.assertContains(response, '<option value="defect" selected>', html=False)
+        booking.refresh_from_db()
+        self.assertEqual(booking.state, Booking.State.OUT)
+        self.assertFalse(Work.objects.filter(source=booking).exists())

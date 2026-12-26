@@ -1,1 +1,2 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>Доступ ограничен · Лабфонд</title><link rel="stylesheet" href="/static/fund.css"><main class="fallback"><h1>Доступ ограничен</h1><p>Обновите страницу или войдите под учётной записью с нужными правами.</p><a href="/">В рабочее пространство</a></main></html>
+{% extends "fallback.html" %}{% block title %}Доступ ограничен{% endblock %}
+{% block message %}<h1>Доступ ограничен</h1><p>Для этой страницы нужны права сотрудника лаборатории.</p>{% endblock %}
