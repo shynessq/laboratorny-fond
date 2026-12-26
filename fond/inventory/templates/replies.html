@@ -1,0 +1,1 @@
+{% for m in replies %}<article data-message="{{ m.pk }}" class="bubble {% if m.author_id == user.pk %}own{% endif %}"><div><strong>{{ m.author.name }}</strong> · {{ m.author.get_role_display }}</div><p>{{ m.body|linebreaksbr }}</p><time>{{ m.at|date:"d.m H:i" }}</time></article>{% endfor %}

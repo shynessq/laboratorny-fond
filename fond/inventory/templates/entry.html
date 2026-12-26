@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load fund_ui %}{% block title %}{% if register %}Регистрация{% else %}Вход{% endif %}{% endblock %}{% block guest %}
+<div class="entry"><header><a class="brand" href="{% url 'login' %}">{% icon 'layers' %}Лабфонд</a><span>Учёт оборудования</span></header>
+<main class="entry-grid"><section class="entry-info"><div class="eyebrow">Лаборатории · оборудование</div><h1>Лабораторный<br> фонд</h1><p>Найдите прибор, выберите время<br> и получите его в лаборатории.</p>
+<div class="sample"><div class="sample-head"><span>Из каталога</span><span>Инв. номер</span></div><div><strong>Мультиметр <small>UT61E</small></strong><code>EQ-041</code></div><div><strong>Осциллограф <small>DS1054Z</small></strong><code>EQ-017</code></div><div><strong>Блок питания <small>DP832</small></strong><code>EQ-033</code></div></div></section>
+<section class="entry-form"><div class="switch"><a {% if not register %}aria-current="page"{% endif %} href="{% url 'login' %}">Вход</a><a {% if register %}aria-current="page"{% endif %} href="{% url 'register' %}">Регистрация</a></div>
+<h2>{% if register %}Создать аккаунт{% else %}Войти в Лабфонд{% endif %}</h2><p>{% if register %}Доступ студента откроется сразу после регистрации.{% else %}Введите почту и пароль от Лабфонда.{% endif %}</p>
+<form method="post">{% csrf_token %}{% include 'fields.html' %}<button class="primary stretch">{% if register %}Зарегистрироваться{% else %}Войти{% endif %}{% icon 'arrow-right' %}</button></form></section></main></div>{% endblock %}

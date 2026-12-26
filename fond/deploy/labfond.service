@@ -1,0 +1,22 @@
+[Unit]
+Description=Labfond equipment inventory
+After=network.target
+
+[Service]
+User=labfond
+Group=labfond
+WorkingDirectory=/opt/labfond/app
+EnvironmentFile=/etc/labfond.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/labfond/venv/bin/gunicorn inventory.wsgi:application --bind 127.0.0.1:8412 --workers 2 --timeout 40 --error-logfile -
+Restart=on-failure
+UMask=0027
+StateDirectory=labfond
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
+

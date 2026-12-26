@@ -3,10 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=./prototype/index.html">
+  <script>
+    const destination = location.protocol === "file:" ? "./prototype/index.html" : "https://2.26.103.58/";
+    location.replace(destination);
+  </script>
   <title>Лабораторный фонд · ИКТИБ</title>
 </head>
 <body>
-  <p><a href="./prototype/index.html">Открыть «Лабораторный фонд»</a></p>
+  <p><a href="https://2.26.103.58/">Открыть «Лабораторный фонд»</a></p>
+  <p><a href="./prototype/index.html">Автономный прототип</a></p>
 </body>
 </html>

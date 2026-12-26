@@ -1,0 +1,7 @@
+[Unit]
+Description=Renew Labfond HTTPS certificate
+
+[Service]
+Type=oneshot
+ExecStart=/opt/labfond/certbot/bin/certbot renew --cert-name labfond-ip --quiet --deploy-hook "/usr/bin/systemctl reload nginx"
+
