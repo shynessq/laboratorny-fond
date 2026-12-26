@@ -8,11 +8,12 @@
 <section class="sheet availability" id="schedule"><header class="section-title"><h2>Доступное время</h2><span class="tz">МСК</span></header>
 {% include 'instrument-days.html' %}
 <div class="slot-list">{% for slot in slots %}{% include 'slot.html' with a=item inline=True %}{% endfor %}</div>
-{% if not user.employee and not blocked %}
-<form method="post" action="?date={{ cal.day|date:'Y-m-d' }}#request" id="request" data-draft-key="fund.draft.{{ user.pk }}.{{ item.pk }}">{% csrf_token %}
+{% if not user.employee and blocked %}<p class="empty">{{ blocked }}. Выберите другую дату или <a href="{% url 'catalog' %}?status=Доступен">другой прибор</a>.</p>{% endif %}
+{% if show_request %}
+<form method="post" action="?date={{ cal.day|date:'Y-m-d' }}#request" id="request" data-server-time="{% now 'U' %}" data-draft-key="fund.draft.{{ user.pk }}.{{ item.pk }}">{% csrf_token %}
 <h2>Заявка на прибор</h2><div class="booking-fields">{% include 'fields.html' %}</div>
-<button class="primary">Отправить заявку{% icon 'arrow-right' %}</button></form>
-{% elif not user.employee %}<p class="empty">{{ blocked }}. Подача заявки временно недоступна. <a href="{% url 'catalog' %}?status=Доступен">Доступные приборы</a></p>{% endif %}</section>
+<button class="primary" {% if blocked %}disabled{% endif %}>Отправить заявку{% icon 'arrow-right' %}</button></form>
+{% endif %}</section>
 </div><aside class="asset-aside">
 <section class="sheet"><h2>Паспорт прибора</h2><p>{{ item.purpose }}</p>
 <dl><dt>Пункт выдачи</dt><dd>{{ item.lab.pickup }}</dd><dt>Состояние</dt><dd>{{ item.get_condition_display }}</dd>{% if user.employee %}<dt>Хранение</dt><dd>{{ item.location }}</dd>{% endif %}<dt>Комплект</dt><dd>{{ item.kit }}</dd></dl>

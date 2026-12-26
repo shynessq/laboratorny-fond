@@ -79,6 +79,44 @@
       if (drop) { event.preventDefault(); closeDrop(drop, true); }
     }
   });
+  // Keep the suggested start usable while the student is writing a purpose.
+  // Stop following the clock as soon as the start field is edited.
+  function followImmediateStart(form) {
+    const current = document.querySelector("[data-inline-slot][data-immediate]");
+    if (!current) return;
+    const origin = Number(form.dataset.serverTime) * 1000;
+    const start = form.elements.start;
+    const end = form.elements.end;
+    const minute = 60_000;
+    const initialMinute = Math.floor(origin / minute);
+    const baseTime = Date.parse(current.dataset.start + "Z");
+    let following = start.value === current.dataset.start;
+    start.addEventListener("input", () => { following = false; });
+    current.addEventListener("click", () => { following = true; });
+    const tick = () => {
+      const elapsedMinutes = Math.floor((origin + performance.now()) / minute) - initialMinute;
+      const value = new Date(baseTime + elapsedMinutes * minute).toISOString().slice(0, 16);
+      if (value >= current.dataset.end) {
+        current.removeAttribute("aria-current");
+        current.removeAttribute("data-inline-slot");
+        current.href = "?date=" + value.slice(0, 10) + "#schedule";
+        current.setAttribute("data-keep-draft", "");
+        current.textContent = "Обновить расписание";
+        clearInterval(timer);
+        return;
+      }
+      if (current.dataset.start === value) return;
+      if (following && start.value === current.dataset.start && value < end.value) {
+        start.value = value;
+      }
+      current.dataset.start = value;
+      const time = current.querySelector(".slot-time");
+      time.textContent = value.slice(11) + "–" + time.textContent.split("–")[1];
+      current.setAttribute("aria-label", "Свободно " + time.textContent);
+    };
+    const timer = setInterval(tick, 1000);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     paint(mode);
     document.querySelectorAll("[data-date-form]").forEach(f => f.classList.add("enhanced"));
@@ -97,6 +135,7 @@
         }
       };
       sync();
+      followImmediateStart(form);
       form.addEventListener("input", sync);
     }
   });

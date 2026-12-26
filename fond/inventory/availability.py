@@ -127,6 +127,10 @@ def day_slots(day, bookings, reason, user, now):
     if not parts:
         parts.append({"kind": "past", "label": "Прошло"})
     for part in parts:
+        if part["kind"] == "free" and part["start"] == now.replace(
+            second=0, microsecond=0
+        ):
+            part["immediate"] = True
         if "start" in part:
             finish = "24:00" if part["end"] == right else part["end"].strftime("%H:%M")
             part["times"] = f"{part['start']:%H:%M}–{finish}"

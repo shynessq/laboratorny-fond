@@ -165,3 +165,35 @@ class CalendarTests(TestCase):
         self.assertEqual((slot["kind"], slot["times"]), ("used", "10:05–10:43"))
         self.assertEqual(slot["booking"], b)
         self.assertEqual(unavailable(self.asset, self.at, self.end), "")
+
+    def test_past_and_full_dates_do_not_default_to_today(self):
+        self.client.force_login(self.student)
+        url = reverse("asset", args=[self.asset.pk])
+        yesterday = timezone.localdate() - timedelta(days=1)
+        self.assertNotContains(
+            self.client.get(url, {"date": yesterday.isoformat()}), 'id="request"'
+        )
+        self.reserve(
+            Booking.State.READY,
+            midnight(self.day),
+            midnight(self.day) + timedelta(days=1),
+        )
+        page = self.client.get(url, {"date": self.day.isoformat()})
+        self.assertNotContains(page, 'id="request"')
+        self.assertContains(page, "свободного времени нет")
+
+    def test_check_opened_during_request_preserves_purpose(self):
+        self.client.force_login(self.student)
+        Work.objects.create(asset=self.asset, reason="Контрольный осмотр")
+        url = reverse("asset", args=[self.asset.pk])
+        page = self.client.post(
+            url,
+            {
+                "start": self.at.strftime("%Y-%m-%dT%H:%M"),
+                "end": self.end.strftime("%Y-%m-%dT%H:%M"),
+                "purpose": "Измерить длину волны",
+            },
+        )
+        self.assertContains(page, "Измерить длину волны")
+        self.assertContains(page, "На обслуживании")
+        self.assertFalse(Booking.objects.exists())

@@ -108,7 +108,7 @@ def catalog(request):
     labs = labs_for(request.user)
     term = request.GET.get("q", "").strip().casefold()
     lab_id = request.GET.get("lab", "")
-    if lab_id.isdecimal():
+    if lab_id.isascii() and lab_id.isdecimal() and len(lab_id) <= 18:
         rows = rows.filter(lab_id=lab_id)
     status = request.GET.get("status", "")
     assets = []
@@ -163,10 +163,20 @@ def render_asset(request, asset, form=None, work_error=None):
     ):
         blocked = "Предыдущую выдачу ещё не закрыли"
 
-    if form is not None and not form.is_bound:
-        first = next((slot for slot in slots if slot["kind"] == "free"), None)
-        if first and not (request.GET.get("start") and request.GET.get("end")):
+    first = next((slot for slot in slots if slot["kind"] == "free"), None)
+    if form is not None and not form.is_bound and first:
+        start, end = request.GET.get("start"), request.GET.get("end")
+        if (
+            start
+            and end
+            and start[:10] == day.isoformat()
+            and start >= now.isoformat(timespec="minutes")[:16]
+        ):
+            form.initial.update(start=start, end=end)
+        else:
             form.initial.update(start=first["suggest_start"], end=first["suggest_end"])
+    if not blocked and not first and not (form and form.is_bound):
+        blocked = "На выбранную дату свободного времени нет"
 
     return render(
         request,
@@ -178,6 +188,8 @@ def render_asset(request, asset, form=None, work_error=None):
             "cal": schedule,
             "slots": slots,
             "blocked": blocked,
+            "show_request": not request.user.employee
+            and (not blocked or form.is_bound),
             "events": history[:30],
             "work": asset.works.filter(finished__isnull=True).first(),
             "work_error": work_error,
@@ -227,14 +239,7 @@ def calendar(request):
 @login_required
 def asset_detail(request, pk):
     asset = get_object_or_404(assets_for(request.user), pk=pk)
-    now = timezone.localtime().replace(second=0, microsecond=0)
-    form = BookingForm(
-        request.POST or None,
-        initial={
-            "start": request.GET.get("start") or now,
-            "end": request.GET.get("end") or now + timedelta(hours=1),
-        },
-    )
+    form = BookingForm(request.POST if request.method == "POST" else None)
     if request.method == "POST":
         if request.user.employee:
             raise PermissionDenied
@@ -336,6 +341,8 @@ def bookings(request):
             return r.state == S.OUT and r.end < timezone.now()
         if k == "history":
             return r.state in (S.DONE, S.NO, S.CANCEL) or r.label == "Срок истёк"
+        if k == "out":
+            return r.state == S.OUT and r.label != "Просрочено"
         return k == "all" or r.state == k and r.label != "Срок истёк"
 
     if selected == "current":

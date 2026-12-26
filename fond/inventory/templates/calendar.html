@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% load fund_ui %}
 {% block title %}Календарь{% endblock %}
 {% block content %}
-<header class="pagehead"><div><h1>Календарь</h1><p>Доступность приборов по московскому времени</p></div></header>
+<header class="pagehead"><div><h1>Календарь</h1><p>Время московское</p></div></header>
 <form method="get" class="calendar-filters filterbar"><label>Лаборатория<select name="lab" data-lab-filter><option value="">Все лаборатории</option>{% for l in labs %}<option value="{{ l.pk }}" {% if selected_lab == l %}selected{% endif %}>{{ l.room }} · {{ l.title }}</option>{% endfor %}</select></label>
 <label>Прибор<select name="asset"><option value="">Все приборы</option>{% for a in options %}<option data-lab="{{ a.lab_id }}" {% if selected_lab and selected_lab.pk != a.lab_id %}hidden{% endif %} value="{{ a.pk }}" {% if selected_item == a %}selected{% endif %}>{{ a.code }} · {{ a.title }} {{ a.model }}</option>{% endfor %}</select></label>
 <label>Дата<input type="date" name="date" value="{{ cal.day|date:'Y-m-d' }}" required></label><button>Показать</button></form>

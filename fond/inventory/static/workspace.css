@@ -91,9 +91,9 @@ summary {cursor:pointer}
 .pagehead p {margin-top:8px;font-size:.93rem}
 .pagehead>div,.split>*,.asset-layout>*,.row>* {min-width:0}
 .entry {max-width:452px;margin:clamp(44px,9vh,108px) auto;padding:0 24px 48px}
-.entry-form h1 {font-size:clamp(2.5rem,5vw,3.25rem);line-height:1.06;overflow-wrap:normal}
+.entry-form h1 {font-size:2.8rem;line-height:1.06;overflow-wrap:normal}
 .entry-form h1 span {display:inline-block}
-.entry-intro {margin:13px 0 29px;max-width:34ch;font-size:.96rem}
+.entry-intro {margin:13px 0 29px;max-width:39ch;font-size:.96rem}
 .entry-form .primary {min-height:48px;justify-content:space-between}
 .entry-alt {border-top:1px solid var(--line);padding-top:17px;margin-top:24px;color:var(--muted);font-size:.88rem}
 .entry-alt a {margin-left:4px}
@@ -187,7 +187,7 @@ a.slot:hover {outline:1px solid currentColor;outline-offset:-1px}
 .slot .icon {width:14px}
 .pick-current,.slot[aria-current] .pick-default {display:none}
 .slot[aria-current] .pick-current {display:inline}
-.week-table .slot.free {background:transparent;border-color:var(--line)}
+.week-table .slot.free {background:transparent;border-color:transparent}
 .week-table .slot.free:hover {background:var(--good-bg)}
 #request {border-top:1px solid var(--line);margin-top:22px;padding-top:20px}
 #request h2 {margin-bottom:15px}
@@ -219,9 +219,25 @@ td a:hover {text-decoration:underline}
 .week-table tbody th {font-size:.88rem;background:var(--paper);padding:12px;color:var(--ink)}
 .week-table th a,.day-list header a {text-decoration:none;color:var(--ink)}
 .week-table th small {font-size:.73rem;margin-top:3px}
-.week-table .slot {display:block;min-height:36px;font-size:clamp(.65rem,.82vw,.82rem);padding:5px 6px}
+.week-table .slot {display:block;min-height:36px;font-size:clamp(.7rem,.9vw,.84rem);padding:6px}
 .week-table .slot span {display:block}
+.week-table .slot .icon {display:none}
 .week-table .slot.past {border-color:transparent}
+.week-table .slot.busy small {color:inherit}
+.week-table .slot.free:focus-visible {background:var(--good-bg)}
+.calendar-filters select, .pickers select {text-overflow:ellipsis}
+.slot-list .slot {min-height:44px;flex-wrap:wrap}
+.booking-fields .field {min-width:0}
+.booking-fields input[type=datetime-local] {max-width:100%}
+.day-list .slot.free .icon {margin-left:auto}
+@media(min-width:901px) and (max-width:1100px) {
+  .week-table td {padding:4px}
+  .week-table .slot {padding-inline:3px}
+  .week-table .slot-label {overflow-wrap:normal;hyphens:auto}
+}
+@media(min-width:761px) and (max-width:990px) {
+  .booking-fields {grid-template-columns:1fr}
+}
 .day-list article {padding:16px 0;border-top:1px solid var(--line)}
 .day-list header {margin-bottom:8px}
 .day-list header a {font-weight:560}
@@ -303,7 +319,8 @@ details form {margin-top:10px}
   .pickers label {max-width:none}
   .catalog-filters .search {min-width:0}
   .filterbar select {font-size:.83rem}
-  .calendar-filters {display:grid;grid-template-columns:1fr 1fr}
+  .calendar-filters {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);row-gap:12px}
+  .calendar-filters>label:has(select) {grid-column:1/-1}
   .calendar-filters>label {min-width:0}
   .calendar-filters button {align-self:end}
   .register-list {border-top-width:1px}
@@ -320,16 +337,26 @@ details form {margin-top:10px}
 }
 @media(max-width:440px) {
   :root {--gutter:16px}
-  .entry {padding-inline:22px}
+  .entry {padding-inline:var(--gutter)}
   .filterbar button {padding-inline:10px}
   .pagehead>.button {font-size:.8rem}
   .date-tools {gap:7px}
   .date-actions {gap:3px}
-  .date-actions .icon-button {width:34px}
-  .date-form label input {min-width:0;width:128px;padding-inline:5px;font-size:.83rem}
+  .date-actions .icon-button {width:40px}
+  .date-form label input {min-width:0;width:127px;padding-inline:5px;font-size:.83rem}
   .availability {padding:16px}
   .slot {gap:7px}
-  .slot-pick {font-size:.73rem}
+  .slot-pick {font-size:.75rem}
+  .slot-time {letter-spacing:-.02em}
+  .day-list .slot-label {margin-right:auto}
+  .calendar-filters select {font-size:.91rem}
+  .calendar-filters label {font-size:.81rem}
+  .calendar-filters input[type=date] {font-size:.88rem}
+  .planner-head .button {padding-inline:10px}
+  .planner-head .icon-button {width:40px}
+  .case-action button,.editor .primary,#request .primary {width:100%}
+  .queue-search .search {min-width:0;flex-basis:130px}
+  .queue-search input {text-overflow:ellipsis}
   .account-name {display:none}
 }
 
@@ -390,3 +417,15 @@ details form {margin-top:10px}
 .mode-icon .icon {display:none}
 [data-mode=system] .mode-icon .icon:first-child,[data-mode=light] .mode-icon .icon:nth-child(2),[data-mode=dark] .mode-icon .icon:last-child {display:block}
 .drop>summary:focus-visible {border-radius:5px;outline-width:2px}
+
+@media (max-width:375px) {
+  .date-tools>strong {display:none}
+  .date-actions {width:100%;justify-content:space-between}
+  .date-form {flex:1}
+  .date-form label,.date-form label input {width:100%}
+  .planner-head {gap:6px}
+  .planner-head h2 {font-size:1.13rem}
+  .planner-head .button {font-size:.78rem;padding-inline:6px}
+  .catalog-filters .pickers {grid-template-columns:minmax(0,1fr)}
+  .slot-list .slot {font-size:.78rem;gap:6px}
+}
