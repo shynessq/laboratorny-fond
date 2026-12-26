@@ -9,7 +9,16 @@
     if (date.validity.valid && date.value.length === 10 && Number(date.value.slice(0, 4)) >= 1000)
       form.requestSubmit();
   });
-  form.elements.lab.addEventListener("change", () => form.requestSubmit());
+  // Keep the native picker for touch and keyboard use while allowing long names to wrap.
+  const lab = form.elements.lab;
+  const labName = form.querySelector(".lab-value span");
+  const syncLab = () => { labName.textContent = lab.selectedOptions[0].textContent; };
+  lab.closest("label").classList.add("enhanced");
+  window.addEventListener("pageshow", syncLab);
+  lab.addEventListener("change", () => {
+    syncLab();
+    form.requestSubmit();
+  });
   filter.addEventListener("toggle", () => {
     if (!filter.open) {
       for (const input of filter.querySelectorAll("input")) input.value = input.defaultValue;

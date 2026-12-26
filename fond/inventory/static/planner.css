@@ -8,7 +8,13 @@
 .calendar-search {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto auto;gap:10px;margin-bottom:24px}
 .calendar-search label {min-width:0}
 .calendar-search input[type=search],.calendar-search select {margin:0}
-.calendar-search select {text-overflow:ellipsis}
+.lab-choice {position:relative}
+.lab-value {display:none}
+.lab-choice.enhanced .lab-value {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;height:100%;padding:6px 12px;border:1px solid var(--edge);background:var(--paper);color:var(--ink);border-radius:5px;font-weight:400;font-size:.91rem;line-height:1.32;overflow-wrap:anywhere}
+.lab-choice.enhanced select {position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
+.lab-choice.enhanced:has(select:focus-visible) .lab-value {outline:3px solid var(--focus);outline-offset:3px}
+.lab-choice:hover .lab-value {border-color:var(--muted)}
+.window-filter summary {height:100%}
 .window-filter summary {display:flex;gap:12px;min-width:118px;justify-content:space-between;font-variant-numeric:tabular-nums}
 .active-filter {color:var(--accent);background:var(--tint);border-color:var(--accent)}
 .window-filter .popup {padding:20px;width:min(320px,calc(100vw - 32px));z-index:5}
@@ -110,7 +116,8 @@ body:has(.day-detail[open]) {overflow:hidden}
   .calendar-search {grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:19px}
   .calendar-search .search {grid-column:1/-1;grid-row:1;margin-right:86px}
   .find-instrument {grid-column:2;grid-row:1;justify-self:end;width:78px}
-  .calendar-search select,.calendar-search input[type=search] {font-size:.86rem}
+  .lab-choice.enhanced .lab-value,.calendar-search select,.calendar-search input[type=search] {font-size:.86rem}
+  .lab-choice.enhanced .lab-value {text-wrap:pretty;padding-inline:10px;font-size:.84rem}
   .window-filter summary {font-size:.83rem;padding-inline:10px}
   .period {padding:14px 0;gap:6px;flex-wrap:wrap}
   .period .button {padding-inline:11px;font-size:.83rem}

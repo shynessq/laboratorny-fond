@@ -18,6 +18,7 @@
     {% if day_view %}<input type="hidden" name="view" value="day">{% endif %}
     <label class="search">{% icon 'search' %}<input type="search" name="q" value="{{ term }}" maxlength="100" aria-label="Поиск прибора" placeholder="Прибор, модель, номер"></label>
     <label class="lab-choice"><span class="sr">Лаборатория</span>
+      <span class="lab-value" aria-hidden="true"><span>{% if selected_lab %}{{ selected_lab.room }} · {{ selected_lab.title }}{% else %}Все лаборатории{% endif %}</span>{% icon 'chevron-down' %}</span>
       <select name="lab"><option value="">Все лаборатории</option>{% for l in labs %}<option value="{{ l.pk }}" {% if selected_lab == l %}selected{% endif %}>{{ l.room }} · {{ l.title }}</option>{% endfor %}</select>
     </label>
     <details class="drop window-filter" {% if window_error %}open{% endif %}>
