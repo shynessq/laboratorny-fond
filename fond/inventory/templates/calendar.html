@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% load fund_ui %}
+{% block title %}Календарь{% endblock %}
+{% block content %}
+<header class="pagehead"><div><h1>Календарь</h1><p>Доступность приборов по московскому времени</p></div></header>
+<form method="get" class="calendar-filters filterbar"><label>Лаборатория<select name="lab" data-lab-filter><option value="">Все лаборатории</option>{% for l in labs %}<option value="{{ l.pk }}" {% if selected_lab == l %}selected{% endif %}>{{ l.room }} · {{ l.title }}</option>{% endfor %}</select></label>
+<label>Прибор<select name="asset"><option value="">Все приборы</option>{% for a in options %}<option data-lab="{{ a.lab_id }}" {% if selected_lab and selected_lab.pk != a.lab_id %}hidden{% endif %} value="{{ a.pk }}" {% if selected_item == a %}selected{% endif %}>{{ a.code }} · {{ a.title }} {{ a.model }}</option>{% endfor %}</select></label>
+<label>Дата<input type="date" name="date" value="{{ cal.day|date:'Y-m-d' }}" required></label><button>Показать</button></form>
+<section class="register-list planner"><header class="planner-head">
+<h2 class="wide-only">{% if cal.days.0.year != cal.days.6.year %}{{ cal.days.0|date:"j E Y" }}{% elif cal.days.0.month != cal.days.6.month %}{{ cal.days.0|date:"j E" }}{% else %}{{ cal.days.0|date:"j" }}{% endif %} – {{ cal.days.6|date:"j E Y" }}</h2><h2 class="day-only">{{ cal.day|date:"j E Y" }}</h2>
+<div class="stepper">
+<a class="icon-button wide-only" aria-label="Предыдущая неделя" href="{% querystring date=cal.prev_week|date:'Y-m-d' %}">{% icon 'chevron-left' %}</a><a class="icon-button day-only" aria-label="Предыдущий день" href="{% querystring date=cal.prev_day|date:'Y-m-d' %}">{% icon 'chevron-left' %}</a>
+<a class="button" href="{% querystring date=cal.today|date:'Y-m-d' %}">Сегодня</a>
+<a class="icon-button wide-only" aria-label="Следующая неделя" href="{% querystring date=cal.next_week|date:'Y-m-d' %}">{% icon 'chevron-right' %}</a><a class="icon-button day-only" aria-label="Следующий день" href="{% querystring date=cal.next_day|date:'Y-m-d' %}">{% icon 'chevron-right' %}</a></div></header>
+<div class="wide-only"><table class="week-table"><thead><tr><th>Прибор</th>{% for d in cal.days %}<th {% if d == cal.today %}class="today"{% endif %}>{{ d|date:'D' }} <b>{{ d|date:'j' }}</b></th>{% endfor %}</tr></thead><tbody>
+{% for row in cal.rows %}<tr><th><a href="{% url 'asset' row.asset.pk %}?date={{ cal.day|date:'Y-m-d' }}">{{ row.asset.title }}<small>{{ row.asset.code }} · {{ row.asset.lab.room }}</small></a></th>
+{% for day_slots in row.week %}<td>{% for slot in day_slots %}{% include 'slot.html' with a=row.asset %}{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<div class="day-only day-list">{% for row in cal.rows %}<article><header><a href="{% url 'asset' row.asset.pk %}?date={{ cal.day|date:'Y-m-d' }}">{{ row.asset.title }} {{ row.asset.model }}</a><small>{{ row.asset.code }} · {{ row.asset.lab.room }}</small></header><div class="slot-list">{% for slot in row.slots %}{% include 'slot.html' with a=row.asset %}{% endfor %}</div></article>{% endfor %}</div>
+{% if not cal.rows %}<p class="empty">В выбранной лаборатории пока нет приборов. <a href="{% url 'calendar' %}">Сбросить фильтры</a></p>{% endif %}</section>
+{% endblock %}

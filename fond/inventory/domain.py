@@ -2,6 +2,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+
+from .availability import unavailable
 from .models import Asset, Booking, Event, Lab, Ticket, Work
 
 S = Booking.State
@@ -36,19 +38,6 @@ def tickets_for(user):
 def employee(user, lab):
     if not user.employee or not user.labs.filter(pk=lab.pk).exists():
         raise PermissionDenied
-
-
-def unavailable(asset, start, end, exclude=None):
-    if asset.condition != Asset.Condition.GOOD:
-        return asset.get_condition_display()
-    if asset.works.filter(finished__isnull=True).exists():
-        return "Прибор на обслуживании"
-    held = asset.bookings.exclude(pk=exclude).filter(state__in=[S.READY, S.OUT])
-    if held.filter(state=S.OUT, end__lte=timezone.now()).exists():
-        return "Предыдущую выдачу ещё не закрыли"
-    if held.filter(start__lt=end, end__gt=start).exists():
-        return "На это время уже есть бронь или выдача"
-    return ""
 
 
 def log(user, asset, text, booking=None):

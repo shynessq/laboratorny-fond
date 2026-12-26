@@ -1,9 +1,9 @@
-from datetime import timedelta
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from .models import Asset, Booking, Lab, Member, Ticket
+
 from .domain import labs_for
+from .models import Asset, Booking, Lab, Member, Ticket
 
 
 class SignIn(forms.Form):
@@ -105,7 +105,7 @@ class BookingForm(forms.ModelForm):
         start, end = data.get("start"), data.get("end")
         if start and end and end <= start:
             self.add_error("end", "Возврат должен быть позже получения.")
-        if start and start < timezone.now() - timedelta(minutes=10):
+        if start and start < timezone.now().replace(second=0, microsecond=0):
             self.add_error("start", "Выберите текущее или будущее время.")
         if end and end <= timezone.now():
             self.add_error("end", "Период уже закончился.")

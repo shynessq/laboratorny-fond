@@ -5,13 +5,20 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .availability import (
+    current_status,
+    holding,
+    selected_date,
+    service_reason,
+    timetable,
+)
 from .domain import (
     S,
     apply_booking,
@@ -25,7 +32,7 @@ from .domain import (
     unavailable,
 )
 from .forms import AssetForm, BookingForm, LabForm, SignIn, SignUp, TicketForm
-from .models import Asset, Member, Reply, Work
+from .models import Asset, Booking, Member, Reply, Work
 
 
 def entry(request, register=False):
@@ -77,20 +84,27 @@ def home(request):
     return redirect("bookings" if request.user.employee else "catalog")
 
 
-def asset_status(asset):
-    if asset.condition != Asset.Condition.GOOD:
-        return asset.get_condition_display()
-    if any(b.state == S.OUT for b in asset.bookings.all()):
-        return "На руках"
-    now = timezone.now()
-    if any(b.state == S.READY and b.start <= now < b.end for b in asset.bookings.all()):
-        return "Забронирован"
-    return "Доступен"
-
-
 @login_required
 def catalog(request):
-    rows = assets_for(request.user).prefetch_related("bookings").order_by("code")
+    now = timezone.now()
+    rows = (
+        assets_for(request.user)
+        .prefetch_related(
+            Prefetch(
+                "works",
+                queryset=Work.objects.filter(finished__isnull=True),
+                to_attr="open_works",
+            ),
+            Prefetch(
+                "bookings",
+                queryset=holding(
+                    Booking.objects.all(), now, now + timedelta(microseconds=1), now
+                ),
+                to_attr="current_holds",
+            ),
+        )
+        .order_by("lab__room", "code")
+    )
     labs = labs_for(request.user)
     term = request.GET.get("q", "").strip().casefold()
     lab_id = request.GET.get("lab", "")
@@ -108,7 +122,7 @@ def catalog(request):
             ).casefold()
         ):
             continue
-        asset.display_status = asset_status(asset)
+        asset.display_status = current_status(asset, now)
         if not status or asset.display_status == status:
             assets.append(asset)
     return render(
@@ -134,20 +148,36 @@ def catalog(request):
 
 def render_asset(request, asset, form=None, work_error=None):
     now = timezone.localtime().replace(second=0, microsecond=0)
-    history = asset.events.select_related("author")
+    history = asset.events.select_related("author", "booking")
     if not request.user.employee:
         history = history.filter(booking__user=request.user)
-    schedule = asset.bookings.filter(
-        Q(state=S.OUT) | Q(state=S.READY, end__gt=now)
-    ).order_by("start")
+    day = selected_date(
+        (request.POST.get("start") or "")[:10] or request.GET.get("date")
+    )
+    schedule = timetable([asset], day, request.user)
+    slots = schedule["rows"][0]["slots"]
+    blocked = service_reason(asset)
+    if (
+        not blocked
+        and asset.bookings.filter(state=S.OUT, end__lte=timezone.now()).exists()
+    ):
+        blocked = "Предыдущую выдачу ещё не закрыли"
+
+    if form is not None and not form.is_bound:
+        first = next((slot for slot in slots if slot["kind"] == "free"), None)
+        if first and not (request.GET.get("start") and request.GET.get("end")):
+            form.initial.update(start=first["suggest_start"], end=first["suggest_end"])
+
     return render(
         request,
         "asset.html",
         {
             "item": asset,
-            "display_status": asset_status(asset),
+            "display_status": current_status(asset, now),
             "form": form,
-            "schedule": schedule,
+            "cal": schedule,
+            "slots": slots,
+            "blocked": blocked,
             "events": history[:30],
             "work": asset.works.filter(finished__isnull=True).first(),
             "work_error": work_error,
@@ -157,11 +187,53 @@ def render_asset(request, asset, form=None, work_error=None):
 
 
 @login_required
+def calendar(request):
+    labs = labs_for(request.user).order_by("room")
+    lab = next((lab for lab in labs if str(lab.pk) == request.GET.get("lab")), None)
+    assets = (
+        assets_for(request.user)
+        .prefetch_related(
+            Prefetch(
+                "works",
+                queryset=Work.objects.filter(finished__isnull=True),
+                to_attr="open_works",
+            )
+        )
+        .order_by("lab__room", "code")
+    )
+    options = list(assets)
+    assets = [a for a in options if not lab or a.lab_id == lab.pk]
+    item = next((a for a in assets if str(a.pk) == request.GET.get("asset")), None)
+    cal = timetable(
+        [item] if item else assets,
+        selected_date(request.GET.get("date")),
+        request.user,
+        rolling=True,
+    )
+    return render(
+        request,
+        "calendar.html",
+        {
+            "cal": cal,
+            "labs": labs,
+            "selected_lab": lab,
+            "options": options,
+            "selected_item": item,
+            "nav": "calendar",
+        },
+    )
+
+
+@login_required
 def asset_detail(request, pk):
     asset = get_object_or_404(assets_for(request.user), pk=pk)
     now = timezone.localtime().replace(second=0, microsecond=0)
     form = BookingForm(
-        request.POST or None, initial={"start": now, "end": now + timedelta(hours=2)}
+        request.POST or None,
+        initial={
+            "start": request.GET.get("start") or now,
+            "end": request.GET.get("end") or now + timedelta(hours=1),
+        },
     )
     if request.method == "POST":
         if request.user.employee:
@@ -246,22 +318,35 @@ def bookings(request):
     else:
         rows = list(rows)
     states = [
-        ("all", "Все"),
+        ("current", "Текущие"),
         ("wait", "На согласовании"),
         ("ready", "Согласованы"),
         ("out", "На руках"),
         ("late", "Просрочены"),
         ("history", "История"),
     ]
-    selected = request.GET.get("state", "all")
+    selected = request.GET.get("state", "current")
+    if selected not in {k for k, _ in states} and selected != "all":
+        selected = "current"
 
     def matches(r, k):
+        if k == "current":
+            return r.state in (S.WAIT, S.READY, S.OUT) and r.label != "Срок истёк"
         if k == "late":
             return r.state == S.OUT and r.end < timezone.now()
         if k == "history":
             return r.state in (S.DONE, S.NO, S.CANCEL) or r.label == "Срок истёк"
         return k == "all" or r.state == k and r.label != "Срок истёк"
 
+    if selected == "current":
+        priority = {S.WAIT: 1, S.READY: 2, S.OUT: 3}
+        rows.sort(
+            key=lambda b: (
+                0 if b.label == "Просрочено" else priority.get(b.state, 4),
+                b.end,
+                b.pk,
+            )
+        )
     tabs = [(k, label, sum(matches(b, k) for b in rows)) for k, label in states]
     return render(
         request,
@@ -381,7 +466,17 @@ def tickets(request):
 
 @login_required
 def ticket_new(request):
-    item_id = request.GET.get("asset")
+    booking_id = request.GET.get("booking")
+    booking = None
+    if booking_id:
+        if (
+            not booking_id.isascii()
+            or not booking_id.isdecimal()
+            or len(booking_id) > 18
+        ):
+            raise Http404
+        booking = get_object_or_404(bookings_for(request.user), pk=booking_id)
+    item_id = booking.asset_id if booking else request.GET.get("asset")
     try:
         asset = (
             get_object_or_404(assets_for(request.user), pk=item_id) if item_id else None
@@ -398,7 +493,7 @@ def ticket_new(request):
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             ticket = form.save(commit=False)
-            ticket.user, ticket.asset = request.user, asset
+            ticket.user, ticket.asset, ticket.booking = request.user, asset, booking
             ticket.save()
             Reply.objects.create(
                 ticket=ticket, author=request.user, body=form.cleaned_data["body"]
@@ -410,7 +505,9 @@ def ticket_new(request):
         {
             "form": form,
             "title": "Новое обращение",
-            "subtitle": str(asset)
+            "subtitle": f"{booking.number} · {asset}"
+            if booking
+            else str(asset)
             if asset
             else "Сообщение увидят сотрудники выбранной лаборатории.",
             "nav": "tickets",
@@ -502,7 +599,9 @@ def team(request):
     staff = (
         Member.objects.filter(labs__in=labs)
         .distinct()
-        .prefetch_related("labs")
+        .prefetch_related(
+            Prefetch("labs", queryset=labs.order_by("room"), to_attr="assigned_here")
+        )
         .order_by("name")
     )
     return render(

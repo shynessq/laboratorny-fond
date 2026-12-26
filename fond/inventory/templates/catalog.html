@@ -1,5 +1,18 @@
-{% extends "base.html" %}{% load fund_ui %}{% block title %}Каталог{% endblock %}{% block content %}
-<header class="pagehead"><div><h1>Каталог</h1><p class="catalog-count">Найдено приборов · {{ assets|length }}</p></div>{% if user.employee %}<a class="button primary" href="{% url 'asset-new' %}">{% icon 'plus' %}Добавить прибор</a>{% endif %}</header>
-<form class="filters" method="get"><label class="search">{% icon 'search' %}<input name="q" value="{{ term }}" aria-label="Поиск прибора" placeholder="Название, модель или номер"></label><select name="lab" aria-label="Лаборатория"><option value="">Все лаборатории</option>{% for l in labs %}<option value="{{ l.pk }}" {% if l.pk|stringformat:"s" == lab_id %}selected{% endif %}>{{ l.title }}</option>{% endfor %}</select><select name="status" aria-label="Доступность"><option value="">Все состояния</option>{% for s in statuses %}<option {% if status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select><button class="primary">Найти</button></form>
-<section class="sheet inventory-list" aria-label="Приборы"><div class="table"><table><thead><tr><th>Оборудование</th><th>Инв. номер</th><th>Лаборатория</th><th>Сейчас</th></tr></thead><tbody>
-{% for a in assets %}<tr><td><a class="obj" href="{% url 'asset' a.pk %}"><strong>{{ a.title }}</strong><small>{{ a.model }}</small></a></td><td data-label="Инв. номер"><code>{{ a.code }}</code></td><td data-label="Лаборатория">{{ a.lab.room }}<small>{{ a.lab.title }}</small></td><td data-label="Сейчас">{% badge a.display_status %}</td></tr>{% empty %}<tr><td colspan="4">Приборов по этим условиям нет. <a href="{% url 'catalog' %}">Сбросить фильтры</a></td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+{% extends 'base.html' %}{% load fund_ui %}
+{% block title %}Каталог{% endblock %}
+{% block content %}
+<header class="pagehead"><div><h1>Каталог оборудования</h1></div>
+{% if user.employee %}<a class="button primary" href="{% url 'asset-new' %}">{% icon 'plus' %}Добавить прибор</a>{% else %}<a class="button calendar-shortcut" href="{% url 'calendar' %}">{% icon 'calendar-days' %}Открыть календарь</a>{% endif %}</header>
+<form class="filterbar catalog-filters" method="get">
+<div class="search-line"><label class="search">{% icon 'search' %}<input name="q" value="{{ term }}" aria-label="Поиск прибора" placeholder="Название, модель или номер"></label><button>Найти</button></div><div class="pickers">
+<label><span class="sr">Лаборатория</span><select name="lab"><option value="">Все лаборатории</option>{% for l in labs %}<option {% if l.pk|stringformat:"s" == lab_id %}selected{% endif %} value="{{ l.pk }}">{{ l.room }} · {{ l.title }}</option>{% endfor %}</select></label>
+<label><span class="sr">Доступность</span><select name="status"><option value="">Все состояния</option>{% for s in statuses %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></div>
+</form>
+<section class="register-list"><div class="list-caption"><h2>Приборы <span>{{ assets|length }}</span></h2>{% if term or status or lab_id %}<a href="{% url 'catalog' %}">Сбросить фильтры</a>{% endif %}</div>
+<div class="inventory-head"><span>Название и модель</span><span>Инв. номер</span><span>Лаборатория</span><span>Сейчас</span><span></span></div>
+{% for a in assets %}<a class="inventory-row obj" href="{% url 'asset' a.pk %}">
+<span class="item-title"><strong>{{ a.title }}</strong><small>{{ a.model }}</small></span>
+<code>{{ a.code }}</code><span class="room">{{ a.lab.room }}<small>{{ a.lab.title }}</small></span>
+<span class="state">{% badge a.display_status %}</span><span class="go">{% icon 'chevron-right' %}</span></a>
+{% empty %}<p class="empty">Таких приборов нет. <a href="{% url 'catalog' %}">Показать весь каталог</a></p>{% endfor %}
+</section>{% endblock %}

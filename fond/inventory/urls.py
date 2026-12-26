@@ -6,6 +6,7 @@ urlpatterns = [
     path("login/", v.entry, name="login"),
     path("register/", v.entry, {"register": True}, name="register"),
     path("logout/", v.signout, name="logout"),
+    path("calendar/", v.calendar, name="calendar"),
     path("catalog/", v.catalog, name="catalog"),
     path("equipment/new/", v.asset_edit, name="asset-new"),
     path("equipment/<uuid:pk>/", v.asset_detail, name="asset"),

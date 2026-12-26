@@ -1,7 +1,22 @@
-{% extends "base.html" %}{% load fund_ui %}{% block title %}{{ item.code }} · {{ item.title }}{% endblock %}{% block content %}
-<a class="back" href="{% url 'catalog' %}">{% icon 'arrow-left' %}Каталог</a><header class="pagehead"><div><div class="eyebrow">{{ item.code }}</div><h1>{{ item.title }} {{ item.model }}</h1></div>{% badge display_status %}</header>
-<div class="split"><div><section class="sheet"><h2>Паспорт прибора</h2><p>{{ item.purpose }}</p><dl><dt>Лаборатория</dt><dd>{{ item.lab }}</dd><dt>Пункт выдачи</dt><dd>{{ item.lab.pickup }}</dd><dt>Состояние</dt><dd>{{ item.get_condition_display }}</dd>{% if user.employee %}<dt>Место хранения</dt><dd>{{ item.location }}</dd>{% endif %}<dt>Комплект</dt><dd>{{ item.kit }}</dd></dl><div class="links">{% if user.employee %}<a href="{% url 'asset-edit' item.pk %}">Редактировать паспорт</a>{% endif %}<a href="{% url 'ticket-new' %}?asset={{ item.pk }}">Сообщить о проблеме</a></div></section>
-<section class="sheet"><h2>Занятые периоды</h2>{% for b in schedule %}<div class="row"><span>{{ b.start|date:"d.m H:i" }} — {{ b.end|date:"d.m H:i" }}</span>{% if user.employee or b.user_id == user.pk %}<a href="{% url 'booking' b.pk %}">{{ b.number }}</a>{% else %}<small>Занято</small>{% endif %}</div>{% empty %}<p>Активных выдач и броней нет.</p>{% endfor %}</section>
-<section class="sheet"><h2>История</h2>{% include 'events.html' %}</section></div>
-<aside><section class="sheet">{% if not user.employee %}<h2>Запросить прибор</h2>{% if item.condition == 'good' %}<form method="post">{% csrf_token %}{% include 'fields.html' %}<small>Время московское</small><button class="primary stretch">Отправить заявку</button></form>{% else %}<p>Подача заявки откроется после проверки. <a href="{% url 'catalog' %}?status=Доступен">Посмотреть доступные приборы</a></p>{% endif %}
-{% else %}<h2 id="service">Обслуживание</h2>{% if work_error %}<p role="alert" class="notice error">{{ work_error }}</p>{% endif %}<form method="post" action="{% url 'work' item.pk %}#service">{% csrf_token %}{% if work %}<p>{{ work.reason }}</p><input type="hidden" name="action" value="finish"><label>Результат осмотра<select name="result"><option value="good">Исправен</option><option value="broken" {% if request.POST.result == "broken" %}selected{% endif %}>Неисправен</option></select></label><label>Заключение<textarea name="reason" required maxlength="600">{{ request.POST.reason }}</textarea></label><button class="primary">Завершить проверку</button>{% else %}<label>Причина проверки<textarea name="reason" required maxlength="600">{{ request.POST.reason }}</textarea></label><button>Назначить проверку</button>{% endif %}</form>{% endif %}</section></aside></div>{% endblock %}
+{% extends 'base.html' %}{% load fund_ui %}
+{% block title %}{{ item.code }} · {{ item.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'catalog' %}">{% icon 'arrow-left' %}Каталог</a>
+<header class="pagehead asset-head"><div class="object-meta"><code>{{ item.code }}</code>{% badge display_status %}</div>
+<h1>{{ item.title }} <span>{{ item.model }}</span></h1><p>{% icon 'map-pin' %}{{ item.lab }}</p></header>
+<div class="asset-layout"><div class="reserve-column">
+<section class="sheet availability" id="schedule"><header class="section-title"><h2>Доступное время</h2><span class="tz">МСК</span></header>
+{% include 'instrument-days.html' %}
+<div class="slot-list">{% for slot in slots %}{% include 'slot.html' with a=item inline=True %}{% endfor %}</div>
+{% if not user.employee and not blocked %}
+<form method="post" action="?date={{ cal.day|date:'Y-m-d' }}#request" id="request" data-draft-key="fund.draft.{{ user.pk }}.{{ item.pk }}">{% csrf_token %}
+<h2>Заявка на прибор</h2><div class="booking-fields">{% include 'fields.html' %}</div>
+<button class="primary">Отправить заявку{% icon 'arrow-right' %}</button></form>
+{% elif not user.employee %}<p class="empty">{{ blocked }}. Подача заявки временно недоступна. <a href="{% url 'catalog' %}?status=Доступен">Доступные приборы</a></p>{% endif %}</section>
+</div><aside class="asset-aside">
+<section class="sheet"><h2>Паспорт прибора</h2><p>{{ item.purpose }}</p>
+<dl><dt>Пункт выдачи</dt><dd>{{ item.lab.pickup }}</dd><dt>Состояние</dt><dd>{{ item.get_condition_display }}</dd>{% if user.employee %}<dt>Хранение</dt><dd>{{ item.location }}</dd>{% endif %}<dt>Комплект</dt><dd>{{ item.kit }}</dd></dl>
+<div class="links">{% if user.employee %}<a href="{% url 'asset-edit' item.pk %}">Изменить паспорт</a>{% endif %}<a href="{% url 'ticket-new' %}?asset={{ item.pk }}">Написать в лабораторию</a></div></section>
+{% if user.employee %}{% include 'asset-service.html' %}{% endif %}
+<details class="sheet history"><summary>История прибора</summary>{% include 'events.html' %}</details></aside></div>
+{% endblock %}

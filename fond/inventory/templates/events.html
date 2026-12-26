@@ -1,1 +1,1 @@
-<ol class="timeline">{% for e in events %}<li><small>{{ e.at|date:"d.m.Y H:i" }} · {{ e.author.name }}</small><div>{{ e.text }}</div></li>{% empty %}<li>Здесь появятся записи о действиях с прибором.</li>{% endfor %}</ol>
+<ol class="timeline">{% for e in events %}<li><small>{{ e.at|date:"d.m.Y H:i" }} · {{ e.author.name }}</small><div>{{ e.text }}{% if e.booking_id and not b %} · <a href="{% url 'booking' e.booking_id %}">{{ e.booking.number }}</a>{% endif %}</div></li>{% empty %}<li>Здесь появятся записи о действиях с прибором.</li>{% endfor %}</ol>

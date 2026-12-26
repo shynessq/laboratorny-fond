@@ -93,7 +93,7 @@ class Booking(models.Model):
 
     @property
     def label(self):
-        if self.state == self.State.READY and self.end <= timezone.now():
+        if self.state in (self.State.WAIT, self.State.READY) and self.end <= timezone.now():
             return "Срок истёк"
         if self.state == self.State.OUT and self.end < timezone.now():
             return "Просрочено"
@@ -148,6 +148,7 @@ class Ticket(models.Model):
     lab = models.ForeignKey(Lab, on_delete=models.PROTECT)
     subject = models.CharField(max_length=140, verbose_name="Тема")
     asset = models.ForeignKey(Asset, null=True, blank=True, on_delete=models.PROTECT)
+    booking = models.ForeignKey(Booking, null=True, blank=True, on_delete=models.PROTECT)
     closed = models.BooleanField(default=False)
     updated = models.DateTimeField(default=timezone.now)
 

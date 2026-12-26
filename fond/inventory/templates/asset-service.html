@@ -1,0 +1,6 @@
+<section class="sheet" id="service"><h2>Обслуживание</h2>{% if work_error %}<p class="notice error" role="alert">{{ work_error }}</p>{% endif %}
+<form method="post" action="{% url 'work' item.pk %}#service">{% csrf_token %}
+{% if work %}<p>{{ work.reason }}</p><input type="hidden" name="action" value="finish">
+<label>Результат осмотра<select name="result"><option value="good">Исправен</option><option value="broken" {% if request.POST.result == "broken" %}selected{% endif %}>Неисправен</option></select></label>
+<label>Заключение<textarea name="reason" required maxlength="600">{{ request.POST.reason }}</textarea></label><button>Завершить проверку</button>
+{% else %}<label>Причина проверки<textarea name="reason" required maxlength="600">{{ request.POST.reason }}</textarea></label><button>Назначить проверку</button>{% endif %}</form></section>

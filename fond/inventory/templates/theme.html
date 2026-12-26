@@ -1,7 +1,6 @@
-<label class="theme-choice">Тема
-  <select name="theme" data-theme-picker>
-    <option value="system">Системная</option>
-    <option value="light">Светлая</option>
-    <option value="dark">Тёмная</option>
-  </select>
-</label>
+{% load fund_ui %}
+<fieldset class="theme-options"><legend>Оформление</legend>
+<label><input name="theme" type="radio" value="system" data-theme-picker>{% icon 'monitor' %}Системная</label>
+<label><input name="theme" type="radio" value="light" data-theme-picker>{% icon 'sun' %}Светлая</label>
+<label><input name="theme" type="radio" value="dark" data-theme-picker>{% icon 'moon' %}Тёмная</label>
+</fieldset>
