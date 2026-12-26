@@ -1,0 +1,4 @@
+<a class="instrument" href="{% url 'asset' a.pk %}?date={{ cal.day|date:'Y-m-d' }}{% if window %}&amp;start={{ window.0|date:'Y-m-d\TH:i' }}&amp;end={{ window.1|date:'Y-m-d\TH:i' }}{% endif %}">
+  <strong>{{ a.title }} <span>{{ a.model }}</span></strong>
+  <small>{{ a.code }} · {{ a.lab.room }}</small>
+</a>

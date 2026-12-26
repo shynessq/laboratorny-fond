@@ -1,0 +1,14 @@
+{% load fund_ui %}{% if cell.kind == 'free' %}
+<a class="summary-cell free{% if cell.all_day %} full-day{% endif %}" data-start="{{ cell.start }}" data-end="{{ cell.end }}" href="{% url 'asset' a.pk %}?date={{ cell.date|date:'Y-m-d' }}&amp;start={{ cell.start }}&amp;end={{ cell.end }}{% if user.employee %}#schedule{% else %}#request{% endif %}"
+   title="{{ a.code }} · {{ cell.date|date:'j E' }} · {{ cell.label }} {{ cell.detail }}"
+   aria-label="{{ a.code }}, {{ cell.date|date:'j E' }}, {{ cell.label }} {{ cell.detail }}">
+  {% if cell.all_day %}{% icon 'check' %}{% endif %}
+  <span>{{ cell.label }}</span>{% if cell.detail %}<small>{{ cell.detail }}</small>{% endif %}
+</a>
+{% elif cell.kind == 'past' %}<span class="summary-cell past">Прошло</span>
+{% else %}
+<a class="summary-cell {{ cell.kind }}" href="{% url 'asset' a.pk %}?date={{ cell.date|date:'Y-m-d' }}#schedule" data-times="times-{{ a.pk }}-{{ cell.index }}" aria-haspopup="dialog"
+   aria-label="{{ a.code }}, {{ cell.date|date:'j E' }}, {{ cell.label }} {{ cell.detail }}. Показать интервалы">
+  <span>{{ cell.label }}</span>{% if cell.detail %}<small>{{ cell.detail }}</small>{% endif %}
+</a>
+{% endif %}

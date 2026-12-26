@@ -1,0 +1,7 @@
+{% if user.employee %}
+<nav class="lab-sections" aria-label="Управление лабораториями">
+  <a href="{% url 'labs' %}" {% if nav == 'labs' %}aria-current="page"{% endif %}>Лаборатории</a>
+  <a href="{% url 'maintenance' %}" {% if nav == 'maintenance' %}aria-current="page"{% endif %}>Обслуживание</a>
+  {% if user.head %}<a href="{% url 'team' %}" {% if nav == 'team' %}aria-current="page"{% endif %}>Сотрудники</a>{% endif %}
+</nav>
+{% endif %}

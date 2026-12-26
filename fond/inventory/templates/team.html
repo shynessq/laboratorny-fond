@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% block title %}Сотрудники{% endblock %}
 {% block content %}<header class="pagehead"><h1>Сотрудники</h1></header>
+{% include 'lab-sections.html' %}
 <div class="split"><section class="sheet"><h2>Команда лабораторий</h2>{% for u in staff %}<div class="row"><div><strong>{{ u.name }}</strong><small>{{ u.email }}</small><small>{% for lab in u.assigned_here %}{{ lab.room }}{% if not forloop.last %} · {% endif %}{% endfor %}</small></div><span>{{ u.get_role_display }}</span></div>{% empty %}<p>Сотрудники пока не назначены.</p>{% endfor %}</section>
 <section class="sheet"><h2>Доступ лаборанта</h2><form method="post">{% csrf_token %}
 {% if assignment_error %}<p role="alert" class="notice error">{{ assignment_error }}</p>{% endif %}

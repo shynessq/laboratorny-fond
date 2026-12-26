@@ -1,6 +1,7 @@
 {% extends 'base.html' %}{% load fund_ui %}
 {% block title %}Лаборатории{% endblock %}{% block content %}
 <header class="pagehead"><h1>Лаборатории</h1>{% if user.head %}<a class="button primary" href="{% url 'lab-new' %}">{% icon 'plus' %}Добавить лабораторию</a>{% endif %}</header>
+{% include 'lab-sections.html' %}
 <section class="lab-directory">{% for l in labs %}<article class="lab-entry"><div class="lab-room">{{ l.room }}</div>
 <div><h2>{{ l.title }}</h2><p>{{ l.pickup }}</p><small>Приборов в фонде · {{ l.total }}</small></div>
 <div class="links"><a class="button" href="{% url 'calendar' %}?lab={{ l.pk }}">{% icon 'calendar-days' %}Расписание</a><a href="{% url 'catalog' %}?lab={{ l.pk }}">Приборы</a>{% if user.head %}<a href="{% url 'lab-edit' l.pk %}">Изменить</a>{% endif %}</div></article>{% empty %}<p class="empty">Лаборатории пока не назначены.</p>{% endfor %}</section>{% endblock %}

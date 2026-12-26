@@ -33,6 +33,7 @@ from .domain import (
 )
 from .forms import AssetForm, BookingForm, LabForm, SignIn, SignUp, TicketForm
 from .models import Asset, Booking, Member, Reply, Work
+from .planner import planner
 
 
 def entry(request, register=False):
@@ -114,13 +115,8 @@ def catalog(request):
     assets = []
     for asset in rows:
         # SQLite's default case-insensitive comparison covers ASCII only.
-        if (
-            term
-            and term
-            not in " ".join(
-                (asset.code, asset.title, asset.model, asset.purpose)
-            ).casefold()
-        ):
+        searchable = f"{asset.code} {asset.title} {asset.model} {asset.purpose}"
+        if term and term not in searchable.casefold():
             continue
         asset.display_status = current_status(asset, now)
         if not status or asset.display_status == status:
@@ -200,40 +196,7 @@ def render_asset(request, asset, form=None, work_error=None):
 
 @login_required
 def calendar(request):
-    labs = labs_for(request.user).order_by("room")
-    lab = next((lab for lab in labs if str(lab.pk) == request.GET.get("lab")), None)
-    assets = (
-        assets_for(request.user)
-        .prefetch_related(
-            Prefetch(
-                "works",
-                queryset=Work.objects.filter(finished__isnull=True),
-                to_attr="open_works",
-            )
-        )
-        .order_by("lab__room", "code")
-    )
-    options = list(assets)
-    assets = [a for a in options if not lab or a.lab_id == lab.pk]
-    item = next((a for a in assets if str(a.pk) == request.GET.get("asset")), None)
-    cal = timetable(
-        [item] if item else assets,
-        selected_date(request.GET.get("date")),
-        request.user,
-        rolling=True,
-    )
-    return render(
-        request,
-        "calendar.html",
-        {
-            "cal": cal,
-            "labs": labs,
-            "selected_lab": lab,
-            "options": options,
-            "selected_item": item,
-            "nav": "calendar",
-        },
-    )
+    return render(request, "calendar.html", planner(request.user, request.GET))
 
 
 @login_required

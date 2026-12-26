@@ -2,21 +2,21 @@
   const root = document.documentElement;
   const key = "labfond.theme";
   const system = matchMedia("(prefers-color-scheme: dark)");
-  const names = {system: "Системная", light: "Светлая", dark: "Тёмная"};
-  let mode = "system";
+  const preference = value => value === "dark" || value === "light" ? value : null;
+  let mode;
 
   function paint(value) {
-    mode = Object.hasOwn(names, value) ? value : "system";
-    const dark = mode === "dark" || (mode === "system" && system.matches);
-    root.dataset.theme = dark ? "dark" : "light";
-    root.dataset.mode = mode;
-    document.querySelector('meta[name="theme-color"]').content = dark ? "#1b1b1b" : "#f7f5f0";
-    document.querySelectorAll("[data-theme-picker]").forEach(radio => radio.checked = radio.value === mode);
-    document.querySelectorAll("[data-mode-label]").forEach(label => label.textContent = names[mode]);
+    mode = preference(value);
+    const theme = mode || (system.matches ? "dark" : "light");
+    root.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#1b1b1b" : "#f7f5f0";
+    document.querySelectorAll("[data-theme-picker]").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.value === theme));
+    });
   }
-  try { mode = localStorage.getItem(key); } catch { /* use the OS preference */ }
+  try { mode = localStorage.getItem(key); } catch { /* use initial device preference */ }
   paint(mode);
-  system.addEventListener("change", () => paint(mode));
+  system.addEventListener("change", () => { if (!mode) paint(null); });
   window.addEventListener("storage", event => {
     if (event.key === key || event.key === null) paint(event.newValue);
   });
@@ -34,15 +34,6 @@
   }
   document.addEventListener("change", event => {
     const el = event.target;
-    if (el.matches("[data-theme-picker]")) {
-      paint(el.value);
-      try { localStorage.setItem(key, mode); } catch { /* keep the in-page choice */ }
-    }
-    if (el.matches("[data-lab-filter]")) {
-      const field = el.form.elements.asset;
-      field.value = "";
-      for (const option of field.options) option.hidden = Boolean(el.value && option.value && option.dataset.lab !== el.value);
-    }
     if (el.closest("[data-date-form]") && el.validity.valid) {
       keepPurpose(); el.form.requestSubmit();
     }
@@ -50,6 +41,11 @@
   document.addEventListener("click", event => {
     for (const drop of document.querySelectorAll("details.drop[open]")) {
       if (!drop.contains(event.target)) closeDrop(drop);
+    }
+    const choice = event.target.closest("[data-theme-picker]");
+    if (choice) {
+      paint(choice.value);
+      try { localStorage.setItem(key, mode); } catch { /* keep the in-page choice */ }
     }
     const toggle = event.target.closest(".pw-toggle");
     if (toggle) {

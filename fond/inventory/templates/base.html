@@ -1,35 +1,36 @@
 {% load static fund_ui %}<!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f4f0"><title>{% block title %}Лабфонд{% endblock %} · Лабораторный фонд</title>
+<meta name="theme-color" content="#f7f5f0"><title>{% block title %}Лабфонд{% endblock %} · Лабораторный фонд</title>
 <link rel="icon" href="{% static 'icons/layers.svg' %}">
 <script src="{% static 'interface.js' %}"></script>
 <link rel="stylesheet" href="{% static 'workspace.css' %}">
+{% block extra_head %}{% endblock %}
 </head><body>
 <a class="skip" href="#content">К содержимому</a>
-<header class="mast"><div class="mast-inner">
-  <div class="signature">{% include 'wordmark.html' %}{% if user.is_authenticated %}<span class="product">Лабораторный фонд</span>{% endif %}</div>
+<header class="mast"><div class="mast-inner{% if not user.is_authenticated %} mast-guest{% endif %}">
+  {% include 'wordmark.html' %}
   {% if user.is_authenticated %}
   <nav class="sections" aria-label="Разделы">
     <a href="{% url 'catalog' %}" {% if nav == 'catalog' %}aria-current="page"{% endif %}>{% icon 'boxes' %}<span>Каталог</span></a>
     <a href="{% url 'calendar' %}" {% if nav == 'calendar' %}aria-current="page"{% endif %}>{% icon 'calendar-days' %}<span>Календарь</span></a>
     <a href="{% url 'bookings' %}" {% if nav == 'bookings' %}aria-current="page"{% endif %}>{% icon 'clipboard-list' %}<span>Заявки</span></a>
-    <details class="drop more" {% if nav == 'labs' or nav == 'team' or nav == 'maintenance' or nav == 'tickets' %}data-current{% endif %}>
-      <summary>{% icon 'ellipsis' %}<span>Ещё</span></summary>
-      <div class="popup nav-popup">
-        <a href="{% url 'labs' %}" {% if nav == 'labs' %}aria-current="page"{% endif %}>{% icon 'building-2' %}Лаборатории</a>
+    <a href="{% url 'labs' %}" {% if nav == 'labs' or nav == 'maintenance' or nav == 'team' %}aria-current="page"{% endif %}>{% icon 'building-2' %}<span>Лаборатории</span></a>
+  </nav>
+  {% endif %}
+  <div class="mast-tools">
+    {% include 'theme-switch.html' %}
+    {% if user.is_authenticated %}
+    <details class="drop account">
+      <summary aria-label="Меню профиля"><span class="avatar">{{ user.name|first }}</span><span class="account-name">{{ user.name }}<small>{{ user.get_role_display }}</small></span>{% icon 'chevron-down' %}</summary>
+      <div class="popup profile">
+        <strong>{{ user.name }}</strong><small>{{ user.get_role_display }}</small>
         <a href="{% url 'tickets' %}" {% if nav == 'tickets' %}aria-current="page"{% endif %}>{% icon 'messages-square' %}Обращения</a>
-        {% if user.employee %}<a href="{% url 'maintenance' %}" {% if nav == 'maintenance' %}aria-current="page"{% endif %}>{% icon 'wrench' %}Обслуживание</a>{% endif %}
-        {% if user.head %}<a href="{% url 'team' %}" {% if nav == 'team' %}aria-current="page"{% endif %}>{% icon 'users' %}Сотрудники</a>{% endif %}
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">{% icon 'log-out' %}Выйти</button></form>
       </div>
     </details>
-  </nav>
-  <details class="drop account"><summary aria-label="Меню профиля"><span class="avatar">{{ user.name|first }}</span><span class="account-name">{{ user.name }}<small>{{ user.get_role_display }}</small></span>{% icon 'chevron-down' %}</summary>
-    <div class="popup profile"><strong>{{ user.name }}</strong><small>{{ user.get_role_display }}</small>{% include 'theme.html' %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">{% icon 'log-out' %}Выйти</button></form></div>
-  </details>
-  {% else %}
-  <details class="drop guest-theme"><summary>{% include 'mode-icon.html' %}<span data-mode-label>Системная</span>{% icon 'chevron-down' %}</summary><div class="popup">{% include 'theme.html' %}</div></details>
-  {% endif %}
+    {% endif %}
+  </div>
 </div></header>
 {% if user.is_authenticated %}<main id="content" class="workspace">
 {% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}

@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% block title %}Обслуживание{% endblock %}
 {% block content %}<header class="pagehead"><h1>Обслуживание</h1></header>
+{% include 'lab-sections.html' %}
 <nav class="tabs" aria-label="Состояние работы"><a {% if not done %}aria-current="page"{% endif %} href="?state=open">Открытые работы</a><a {% if done %}aria-current="page"{% endif %} href="?state=done">Завершённые</a></nav>
 <section class="register-list work-list">{% for w in works %}<article><div><small>{{ w.asset.code }} · {{ w.asset.lab.room }}</small><h2><a href="{% url 'asset' w.asset.pk %}#service">{{ w.asset.title }} {{ w.asset.model }}</a></h2></div>
 <div><small>Основание</small>{{ w.reason }}{% if w.source %}<small><a href="{% url 'booking' w.source.pk %}">{{ w.source.number }}</a></small>{% endif %}
