@@ -108,7 +108,8 @@
       const [text,state] = availability(item);
       const status = node("span","date-state "+state,text);
       const readOnly = employee || past();
-      const isBusy = state==="busy" || state==="service";
+      const mine = item.blocks.some(b=>b.type==="busy" && b.url);
+      const isBusy = !mine && (state==="busy" || state==="service");
       const title = readOnly ? "Расписание" : isBusy ? "В лист ожидания" : "Выбрать время";
       const open = () => readOnly ? details(item) : pick([item]);
       const action = button("pick-time",title,open);

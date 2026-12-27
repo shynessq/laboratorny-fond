@@ -107,6 +107,8 @@
 .quick-slots button {min-width:0;padding:7px 0;font-size:.86rem;border-radius:10px;border-color:var(--line);min-height:42px}
 .quick-slots .pick-free {background:var(--good-bg);color:var(--good);border-color:transparent}
 .quick-slots .pick-free:hover {border-color:var(--good)}
+.quick-slots .pick-mine {background:var(--action);color:var(--on-action);border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.quick-slots .pick-mine:hover {background:var(--hover)}
 .quick-slots .pick-busy {color:var(--muted);text-decoration:line-through}
 .quick-slots .pick-busy:hover {background:var(--tint);color:var(--accent);border-color:var(--accent)}
 .quick-time .quick-legend {font-size:.8rem;line-height:1.45}

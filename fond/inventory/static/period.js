@@ -37,6 +37,7 @@
     find("#period-title").textContent = draft.caption;
     const min = draft.earliest();
     const free = draft.available();
+    const mine = draft.ownBookings();
     const grid = find(".quick-slots");
     const focus = document.activeElement?.dataset.minute;
     const starts = new Set();
@@ -54,30 +55,37 @@
       const a = Math.max(slot.a, first);
       if (a + length <= slot.b && a < last && Math.ceil(a/30)*30 + length > slot.b) starts.add(a);
     }
-    let busy = false;
+    let busy = false, owned = false;
     grid.replaceChildren();
     for (const a of [...starts].sort((a,b)=>a-b)) {
       const open = free.some(slot=>slot.a<=a && a+length<=slot.b);
+      const booking = mine.find(slot=>slot.a<a+length && a<slot.b);
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.minute = a;
       button.textContent = draft.time(a);
-      button.className = open ? "pick-free" : "pick-busy";
-      const title = draft.time(a)+"–"+draft.time(a+length)+(open ? ", свободно" : ", лист ожидания");
+      button.className = booking ? "pick-mine" : open ? "pick-free" : "pick-busy";
+      const title = booking ? draft.time(a)+", моя бронь · открыть "+booking.number :
+        draft.time(a)+"–"+draft.time(a+length)+(open ? ", свободно" : ", лист ожидания");
       button.setAttribute("aria-label", title);
       button.title = title;
       button.onclick = () => {
+        if (booking) { location.assign(booking.url); return; }
         choose(a,a+length);
         back.focus({preventScroll:true});
       };
       grid.append(button);
-      if (!open) busy = true;
+      if (booking) owned = true;
+      else if (!open) busy = true;
     }
     for (const el of find(".quick-duration").children) el.setAttribute("aria-pressed", Number(el.dataset.duration) === length);
     const legend = find(".quick-legend");
-    legend.hidden = !busy && starts.size>0;
-    legend.textContent = starts.size ? "Зачёркнутое время занято. Нажмите на него, чтобы открыть лист ожидания." :
-      "На сегодня готовых интервалов нет. Можно выбрать время вручную или указать другую дату.";
+    const hints = [];
+    if (owned) hints.push("Подчёркнутые интервалы пересекаются с вашей бронью. Нажмите на время, чтобы открыть заявку.");
+    if (busy) hints.push("Нажмите на зачёркнутое время, чтобы открыть лист ожидания.");
+    if (!starts.size) hints.push("На сегодня готовых интервалов нет. Укажите время вручную или выберите другую дату.");
+    legend.hidden = !hints.length;
+    legend.textContent = hints.join(" ");
     if (focus) grid.querySelector('[data-minute="'+focus+'"]')?.focus({preventScroll:true});
   }
   allHours.onclick = () => {

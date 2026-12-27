@@ -248,14 +248,18 @@
     const preset=filteredPeriod();
     if (preset) { select(items,...preset);return; }
     const ids=items.map(item=>item.id);
-    const available=()=>{
+    const currentItems=()=>{
       const rows=new Map([...extra,...data.rows].map(item=>[item.id,item]));
-      const latest=ids.map(id=>rows.get(id)).filter(Boolean);
+      return ids.map(id=>rows.get(id)).filter(Boolean);
+    };
+    const available=()=>{
+      const latest=currentItems();
       return latest.length===ids.length ? common(latest) : [];
     };
     const [a,b]=defaultPeriod(available());
     dialog.open({
       items, start:at(a), end:at(b), available, earliest, at, time,
+      ownBookings:()=>ids.length===1 ? currentItems()[0]?.blocks.filter(b=>b.type==="busy" && b.url) || [] : [],
       caption:document.getElementById("date-panel").dataset.caption,
     });
   }
