@@ -130,13 +130,27 @@ summary {cursor:pointer}
 .pagehead {align-items:flex-end;flex-wrap:wrap;margin-bottom:32px}
 .pagehead p {margin-top:8px;font-size:.93rem}
 .pagehead>div,.split>*,.asset-layout>*,.row>* {min-width:0}
-.entry {max-width:452px;margin:clamp(44px,9vh,108px) auto;padding:0 24px 48px}
-.entry-form h1 {font-size:2.8rem;line-height:1.06;overflow-wrap:normal}
-.entry-form h1 span {display:inline-block}
-.entry-intro {margin:13px 0 29px;max-width:39ch;font-size:.96rem}
-.entry-form .primary {min-height:48px;justify-content:space-between}
-.entry-alt {border-top:1px solid var(--line);padding-top:17px;margin-top:24px;color:var(--muted);font-size:.88rem}
-.entry-alt a {margin-left:4px}
+/* Equal outer tracks center the form in the viewport. The top track
+   keeps enough room for the header, even with the mobile keyboard open. */
+body:has(>.entry) {
+  display:grid;grid-template-rows:minmax(min-content,1fr) auto minmax(0,1fr);
+  min-height:100vh;min-height:100dvh;
+}
+body:has(>.entry) .mast {align-self:start;border:none;background:transparent}
+.entry {width:100%;max-width:458px;margin-inline:auto;padding:28px 24px;min-width:0}
+.entry-form h1,.entry-intro,.entry-alt {text-align:center}
+.entry-form h1 {font-size:clamp(2rem,7.8vw,2.8rem);line-height:1.1;overflow-wrap:normal}
+.entry-form h1 span {white-space:nowrap;display:inline-block}
+.entry-intro {margin:12px auto 30px;font-size:.95rem;text-wrap:balance}
+.entry-form .primary {min-height:48px;justify-content:center;margin-top:5px;font-size:.95rem}
+.entry-alt {margin-top:24px;color:var(--muted);font-size:.89rem}
+.entry-alt a {margin-left:4px;white-space:nowrap;font-weight:510}
+.entry-form input:is(:autofill,:-webkit-autofill) {
+  -webkit-text-fill-color:var(--ink);caret-color:var(--ink);
+  box-shadow:0 0 0 50px var(--paper) inset;
+}
+.entry-form .field input:not([type=hidden]) {min-height:48px;font-size:1rem}
+.entry-form .field input,.entry-form .primary {border-radius:8px}
 .field {margin-bottom:16px}
 .field label,form>label,legend {font-size:.84rem;font-weight:550}
 .field>label,form>label {display:block}
@@ -289,8 +303,7 @@ details form {margin-top:10px}
   h1 {font-size:clamp(2.1rem,7.2vw,2.8rem)}
   .pagehead p {font-size:.85rem}
   .sheet {padding:18px}
-  .entry {margin:clamp(38px,8vh,70px) auto;max-width:445px}
-  .entry-form h1 {font-size:clamp(2rem,8vw,2.85rem)}
+  .entry-intro {font-size:.88rem;margin-bottom:25px}
   .entry-alt {margin-top:20px}
   .inventory-head {display:none}
   .inventory-row {grid-template-columns:minmax(0,1fr) auto;gap:6px 9px;padding:14px 0}

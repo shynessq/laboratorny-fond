@@ -1,11 +1,11 @@
-{% extends 'base.html' %}{% load fund_ui %}
+{% extends 'base.html' %}
 {% block title %}{% if register %}Регистрация{% else %}Вход{% endif %}{% endblock %}
 {% block guest %}
 <main class="entry" id="content"><section class="entry-form">
 <h1><span>Лабораторный</span> <span>фонд</span></h1>
-<p class="entry-intro">{% if register %}Создайте аккаунт студента с университетской почтой.{% else %}Войдите, чтобы выбрать прибор и время получения.{% endif %}</p>
+<p class="entry-intro">{% if register %}Регистрация с университетской почтой{% else %}Бронирование и выдача оборудования{% endif %}</p>
 <form method="post">{% csrf_token %}{% include 'fields.html' %}
-<button class="primary stretch">{% if register %}Зарегистрироваться{% else %}Войти{% endif %}{% icon 'arrow-right' %}</button></form>
-<div class="entry-alt">{% if register %}Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a>{% else %}Впервые в фонде? <a href="{% url 'register' %}">Создать аккаунт</a>{% endif %}</div>
+<button class="primary stretch">{% if register %}Зарегистрироваться{% else %}Войти{% endif %}</button></form>
+<div class="entry-alt">{% if register %}Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a>{% else %}Нет аккаунта? <a href="{% url 'register' %}">Создать аккаунт</a>{% endif %}</div>
 </section></main>
 {% endblock %}

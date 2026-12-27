@@ -9,7 +9,7 @@
 <label><span class="sr">Доступность</span><select name="status"><option value="">Все состояния</option>{% for s in statuses %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></div>
 </form>
 {% if not user.employee %}<div class="collection"><aside data-tray>{% include 'tray.html' %}</aside><div class="selection-error notice error" role="alert" hidden></div>{% endif %}
-<section class="register-list"><div class="list-caption"><h2>Приборы <span>{{ assets|length }}</span></h2>{% if term or status or lab_id %}<a href="{% url 'catalog' %}">Сбросить фильтры</a>{% endif %}</div>
+<section class="register-list" id="devices"><div class="list-caption"><h2>Приборы <span>{{ assets|length }}</span></h2>{% if term or status or lab_id %}<a href="{% url 'catalog' %}">Сбросить фильтры</a>{% endif %}</div>
 <div class="inventory-head"><span>Название и модель</span><span>Номер</span><span>{% if user.employee %}Лаборатория{% else %}Аудитория{% endif %}</span><span>Сейчас</span><span>{% if not user.employee %}<span class="sr">В комплект</span>{% endif %}</span></div>
 {% for a in assets %}{% if not user.employee %}<div class="device">{% endif %}<a class="inventory-row obj" href="{% url 'asset' a.pk %}">
 <span class="item-title"><strong>{{ a.title }}</strong><small>{{ a.model }}</small></span>

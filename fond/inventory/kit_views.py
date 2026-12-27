@@ -4,6 +4,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -40,17 +41,36 @@ def tray(user):
         "chosen": [str(item.pk) for item in items],
         "revision": str(draft.revision) if items else "",
         "selection_title": draft.title if draft else "",
-        "presets": presets_for(user).filter(active=True)[:3],
+        # Only count when rendering the empty selection, never load example rows here.
+        "available_kits": presets_for(user).filter(active=True),
     }
+
+
+def matching_kits(rows, query):
+    # SQLite's default case-insensitive search doesn't fold Cyrillic.
+    words = query.casefold().split()
+    if not words:
+        return rows
+    matched = []
+    for kit in rows.iterator(chunk_size=100):
+        fields = [kit.title, str(kit.lab), *(str(a) for a in kit.items.all())]
+        haystack = " ".join(fields).casefold()
+        if all(word in haystack for word in words):
+            matched.append(kit)
+    return matched
 
 
 @login_required
 def kits(request):
-    kits = presets_for(request.user)
+    rows = presets_for(request.user)
     if not request.user.employee:
-        kits = kits.filter(active=True)
+        rows = rows.filter(active=True)
+    query = request.GET.get("q", "").strip()
+    page = Paginator(matching_kits(rows, query), 10).get_page(request.GET.get("page"))
     return render(
-        request, "kits.html", {"kits": kits, "nav": "catalog", **tray(request.user)}
+        request,
+        "kits.html",
+        {"kits": page, "query": query, "nav": "catalog", **tray(request.user)},
     )
 
 

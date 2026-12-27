@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% load fund_ui static %}
+{% extends 'base.html' %}{% load fund_ui %}
 {% block title %}Комплекты{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'catalog' %}">{% icon 'arrow-left' %}Каталог</a>
@@ -10,10 +10,16 @@
   {% elif selection %}<a href="{% url 'checkout' %}" class="button">{% icon 'layers' %}Мой комплект · {{ selection|length }}</a>{% endif %}
 </header>
 <div class="kit-library">
-  <aside class="kit-guide"><img class="kit-photo" src="{% static 'brand/instruments.jpg' %}" alt="Осциллограф и мультиметр" width="1536" height="1024">
-    {% if not user.employee %}<div><h2>Свой набор</h2><p>Можно изменить любой комплект или собрать его с нуля в каталоге.</p><a class="back" href="{% url 'catalog' %}">Выбрать приборы {% icon 'arrow-right' %}</a></div>{% endif %}
+  <aside class="kit-guide">
+    {% include 'signature.html' %}
+    {% if not user.employee %}<div class="guide-copy"><h2>Свой набор</h2><p>Можно изменить любой комплект или собрать его с нуля в каталоге.</p><a class="back" href="{% url 'catalog' %}">Выбрать приборы {% icon 'arrow-right' %}</a></div>{% endif %}
   </aside>
-  <div class="presets">
+  <div class="presets" id="sets">
+    <form class="filters kit-search" role="search" method="get">
+      <label class="search">{% icon 'search' %}<input name="q" type="search" aria-label="Поиск по комплектам, приборам и аудиториям" value="{{ query }}" placeholder="Поиск комплектов"></label>
+      <button>Найти</button>
+    </form>
+    {% if query %}<div class="row"><span>Найдено · {{ kits.paginator.count }}</span><a href="{% url 'kits' %}">Сбросить поиск</a></div>{% endif %}
     {% for kit in kits %}<section id="kit-{{ kit.pk }}">
       <header><span>{{ kit.lab.room }} · {{ kit.lab.title }}</span>{% if not kit.active %}{% badge 'Скрыт' %}{% endif %}</header>
       <h2>{{ kit.title }}</h2>
@@ -23,7 +29,14 @@
         <input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="preset" value="{{ kit.pk }}">
         <button class="primary" name="action" value="replace">{% if selection %}Заменить мой комплект{% else %}Выбрать время{% endif %}{% icon 'arrow-right' %}</button>
       </form>{% endif %}
-    </section>{% empty %}<p class="empty">Готовых комплектов пока нет.</p>{% endfor %}
+    </section>{% empty %}<p class="empty">{% if query %}Попробуйте другое название или номер прибора.{% else %}Готовых комплектов пока нет.{% endif %} <a href="{% url 'catalog' %}">Перейти в каталог</a></p>{% endfor %}
+    {% if kits.has_other_pages %}
+    <nav class="kit-pages" aria-label="Страницы комплектов">
+      {% if kits.has_previous %}<a class="icon-button" href="{% querystring page=kits.previous_page_number %}#sets" aria-label="Предыдущая страница">{% icon 'chevron-left' %}</a>{% endif %}
+      <span>{{ kits.number }} из {{ kits.paginator.num_pages }}</span>
+      {% if kits.has_next %}<a class="icon-button" href="{% querystring page=kits.next_page_number %}#sets" aria-label="Следующая страница">{% icon 'chevron-right' %}</a>{% endif %}
+    </nav>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

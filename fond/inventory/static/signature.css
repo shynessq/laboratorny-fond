@@ -1,0 +1,87 @@
+/* A type-only signature. The letterforms use the same local serif as the catalog. */
+.kit-signature {
+  container-type:inline-size;
+  display:grid;
+  aspect-ratio:1.9;
+  width:100%;
+  overflow:hidden;
+  isolation:isolate;
+  background:radial-gradient(ellipse at 38% 4%,#f5ece2,#e6d9cd 78%,#ddd0c6);
+}
+[data-theme=dark] .kit-signature {
+  background:radial-gradient(ellipse at 42% -20%,#51343a,#302125 74%,#281c20);
+}
+.monogram {
+  display:grid;
+  place-items:center;
+  transform-style:preserve-3d;
+  perspective:210cqw;
+}
+.initial {
+  display:grid;place-items:center;grid-area:1/1;
+  width:25cqw;aspect-ratio:.774;
+  transform-origin:50% 80%;
+  --x:0cqw;--y:-.8cqw;--angle:0deg;--delay:0ms;
+  transform:translate3d(var(--x),var(--y),0) rotateZ(var(--angle));
+}
+.initial i {
+  display:grid;place-items:center;width:100%;height:100%;
+  box-sizing:border-box;border-radius:1.85cqw;
+  font:400 20.6cqw/1 var(--serif);
+  padding-block-end:2cqw;
+  color:var(--print);
+  background:linear-gradient(148deg,var(--light),var(--base) 59%,var(--shade));
+  box-shadow:inset 0 .24cqw .19cqw #fff4,inset 0 -.28cqw .19cqw #1b071b26,
+    0 .37cqw .16cqw var(--rim),0 .9cqw 1.4cqw -.55cqw #1c090a70,0 2.5cqw 4cqw -.95cqw #260e134f;
+  text-shadow:0 .2cqw .12cqw #fff2,0 -.2cqw .1cqw #1d0a1512;
+}
+.initial.first {
+  --x:-20cqw;--y:1.6cqw;--angle:-15deg;
+  --light:#fffdf6;--base:#f7ecdb;--shade:#e9d8c3;--rim:#c5b19c;--print:#79243c;
+}
+.initial.first i {font-style:italic;padding-inline-end:3.3cqw}
+.initial.middle {
+  z-index:1;--delay:85ms;
+  --light:#ac4055;--base:#81213c;--shade:#65182f;--rim:#551224;--print:#ffefdd;
+}
+.initial.last {
+  --delay:170ms;--x:20cqw;--y:1.6cqw;--angle:15deg;
+  --light:#493941;--base:#2a2227;--shade:#1f191d;--rim:#151015;--print:#f5e1d1;
+}
+.initial.last i {padding-inline-start:1.2cqw}
+@media (max-width:960px) {
+  .initial {scale:1.04}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .kit-signature {view-transition-name:signature}
+  .initial {
+    animation:deal 1040ms cubic-bezier(.25,.68,.26,1) var(--delay) backwards;
+  }
+  .initial i {
+    animation:turn-type 1150ms cubic-bezier(.2,.75,.28,1) calc(1.65s + var(--delay) * 2);
+    transition:transform 500ms cubic-bezier(.25,.85,.23,1.12);
+  }
+  .monogram {transition:transform 600ms cubic-bezier(.18,.7,.2,1)}
+  .cover-link:active .monogram {transform:scale(.94);transition-duration:130ms}
+  .cover-link:focus-visible .middle i {transform:translateY(-2cqw)}
+  @media(hover:hover) {
+    :is(.cover-link,.kit-guide):hover .first i {transform:translateX(-2.2cqw) rotate(-5deg)}
+    :is(.cover-link,.kit-guide):hover .middle i {transform:translateY(-2.4cqw) rotate(3deg)}
+    :is(.cover-link,.kit-guide):hover .last i {transform:translateX(2.2cqw) rotate(5deg)}
+    .monogram:has(.first:hover) {transform:perspective(180cqw) rotateY(10deg) rotateZ(-2deg)}
+    .monogram:has(.last:hover) {transform:perspective(180cqw) rotateY(-10deg) rotateZ(2deg)}
+    :is(.cover-link,.kit-guide) .initial:hover i {transform:translateY(-3.2cqw) scale(1.055)}
+  }
+}
+@keyframes turn-type {
+  0%,100% {translate:0 0;rotate:y 0deg}
+  36% {translate:0 -1.65cqw;rotate:y -18deg}
+  72% {translate:0 .2cqw;rotate:y 4deg}
+}
+@keyframes deal {
+  0% {transform:translate3d(0,8cqw,-10cqw) rotateZ(-8deg) rotateY(-26deg);opacity:0}
+  23% {opacity:1}
+  36% {transform:translate3d(0,0,0) rotateZ(-3deg) rotateY(0deg)}
+  78% {transform:translate3d(calc(1.04 * var(--x)),calc(var(--y) - .35cqw),0) rotateZ(calc(1.07 * var(--angle)))}
+  100% {transform:translate3d(var(--x),var(--y),0) rotateZ(var(--angle))}
+}

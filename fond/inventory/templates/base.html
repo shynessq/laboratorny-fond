@@ -6,6 +6,7 @@
 <script src="{% static 'interface.js' %}"></script>
 <link rel="stylesheet" href="{% static 'workspace.css' %}">
 <link rel="stylesheet" href="{% static 'release.css' %}">
+{% if nav == 'catalog' %}<link rel="stylesheet" href="{% static 'signature.css' %}">{% endif %}
 <script defer src="{% static 'release.js' %}"></script>
 {% block extra_head %}{% endblock %}
 </head><body>
@@ -27,7 +28,7 @@
       <summary aria-label="Меню профиля"><span class="avatar">{{ user.name|first }}</span><span class="account-name">{{ user.name }}<small>{{ user.get_role_display }}</small></span>{% icon 'chevron-down' %}</summary>
       <div class="popup profile">
         <strong>{{ user.name }}</strong><small>{{ user.get_role_display }}</small>
-        {% if not user.employee %}<a href="{% url 'checkout' %}">{% icon 'layers' %}Мой комплект</a>{% endif %}
+        {% if not user.employee %}<a href="{% url 'checkout' %}">{% icon 'layers' %}Комплекты</a>{% endif %}
         <a href="{% url 'tickets' %}" {% if nav == 'tickets' %}aria-current="page"{% endif %}>{% icon 'messages-square' %}Обращения</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">{% icon 'log-out' %}Выйти</button></form>
       </div>

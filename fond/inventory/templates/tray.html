@@ -1,4 +1,4 @@
-{% load static fund_ui %}
+{% load fund_ui %}
 {% if selection %}
 <div class="mobile-chosen">
   <a href="{% url 'catalog' %}?lab={{ selection.0.lab_id }}">{% icon 'layers' %}<span>Комплект · {{ selection.0.lab.room }}<small>Показать эту лабораторию</small></span></a>
@@ -14,14 +14,15 @@
 </section>
 <a href="{% url 'checkout' %}" class="button primary mobile-selection">{% icon 'layers' %}Мой комплект · {{ selection|length }} <span>Выбрать время {% icon 'arrow-right' %}</span></a>
 {% else %}
+{% with total=available_kits.count %}
 <section class="starter">
-  <a class="cover-link" href="{% url 'kits' %}">
-    <img class="kit-photo" src="{% static 'brand/instruments.jpg' %}" alt="" width="1536" height="1024">
-    <span>Готовые комплекты {% icon 'arrow-right' %}</span>
+  <a class="cover-link" href="{% if total %}{% url 'kits' %}{% else %}#devices{% endif %}">
+    {% include 'signature.html' %}
+    <div class="starter-copy">
+      <h2>{% if total %}Готовые комплекты{% else %}Собрать комплект{% endif %}{% icon 'arrow-right' %}</h2>
+      <p>{% if total %}Выберите готовый набор или соберите свой, добавляя приборы кнопкой «+».{% else %}Добавьте приборы одной лаборатории кнопкой «+» и выберите общее время.{% endif %}</p>
+    </div>
   </a>
-  <div class="starter-copy">
-    <p>Выберите готовый набор или соберите свой кнопкой «+» в списке приборов.</p>
-    {% for kit in presets %}<a href="{% url 'kits' %}#kit-{{ kit.pk }}"><span>{{ kit.title }}<small>{{ kit.lab.room }} · {{ kit.items.all|length }} шт.</small></span>{% icon 'chevron-right' %}</a>{% endfor %}
-  </div>
 </section>
+{% endwith %}
 {% endif %}

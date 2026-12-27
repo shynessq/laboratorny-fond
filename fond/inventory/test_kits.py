@@ -194,3 +194,46 @@ class KitTests(TestCase):
             reverse("selection"), {"action": "replace", "preset": self.preset.pk}
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_sidebar_is_independent_of_sample_kits(self):
+        Selection.objects.all().delete()
+        response = self.client.get(reverse("catalog"))
+        self.assertNotContains(response, self.preset.title)
+        self.assertContains(response, 'class="kit-signature"')
+        self.assertContains(response, 'class="cover-link" href="/kits/"')
+        Kit.objects.update(active=False)
+        response = self.client.get(reverse("catalog"))
+        self.assertNotContains(response, "Готовые комплекты")
+        self.assertContains(response, 'class="cover-link" href="#devices"')
+        self.assertContains(response, "Собрать комплект")
+
+    def test_kit_search_respects_visibility_and_combines_fields(self):
+        private = Kit.objects.create(title="Скрытый набор", lab=self.lab, active=False)
+        private.items.set([self.a, self.b])
+        another = Kit.objects.create(
+            title="Набор другой лаборатории", lab=self.foreign.lab
+        )
+        another.items.set([self.foreign])
+        path = reverse("kits")
+        for query in ("иЗмЕреНИЯ", "МУЛЬТИМЕТР", "Физика eq-1", "А-1"):
+            response = self.client.get(path, {"q": query})
+            self.assertEqual(list(response.context["kits"]), [self.preset])
+        self.client.force_login(self.tech)
+        response = self.client.get(path, {"q": "набор"})
+        self.assertEqual(list(response.context["kits"]), [private])
+        self.assertNotContains(response, another.title)
+        response = self.client.get(path, {"q": "несуществующий"})
+        self.assertContains(response, "Сбросить поиск")
+
+    def test_more_than_ten_kits_keep_query_and_page(self):
+        for i in range(12):
+            kit = Kit.objects.create(title=f"Стенд {i}", lab=self.lab)
+            kit.items.set([self.a, self.c])
+        path = reverse("kits")
+        first = self.client.get(path, {"q": "eq-2"})
+        self.assertEqual(len(first.context["kits"]), 10)
+        self.assertContains(first, "q=eq-2&amp;page=2")
+        result = self.client.get(path, {"q": "eq-2", "page": "2"})
+        self.assertEqual(len(result.context["kits"]), 2)
+        self.assertContains(result, "Стенд 11")
+        self.assertNotContains(result, self.preset.title)

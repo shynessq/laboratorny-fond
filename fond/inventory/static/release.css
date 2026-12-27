@@ -9,18 +9,16 @@
 .asset-pick {margin-top:16px;font-size:.88rem}
 .starter,.kit-guide {background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .cover-link {display:block;text-decoration:none;overflow:hidden}
-.kit-photo {display:block;width:100%;height:auto;aspect-ratio:1.9;object-fit:cover;object-position:center 55%}
-.cover-link span,.kit-guide h2 {font:400 1.65rem/1.16 var(--serif);letter-spacing:-.042em;color:var(--ink)}
-.cover-link span {display:flex;gap:8px;align-items:center;justify-content:space-between;margin:20px 21px 0}
-.cover-link .icon {width:20px;height:20px}
-.starter-copy,.kit-guide>div {padding:10px 21px 8px}
-.starter-copy p,.kit-guide p {font-size:.875rem;line-height:1.5;margin:0 0 16px}
-.starter-copy>a,.picked,.kit-part {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line)}
-.starter-copy>a,.picked>a,.kit-part {font-size:.91rem;color:var(--ink);font-weight:530;text-decoration:none;overflow-wrap:anywhere}
-.starter-copy>a {padding:13px 0}
-.starter-copy>a:hover,.cover-link:hover span,.picked>a:hover,.kit-part:hover,.case-line a:hover {color:var(--accent)}
-.starter-copy small,.picked small {font-size:.78rem;font-weight:400;margin-top:3px}
-.starter-copy .icon,.kit-part .icon,.picked .icon {width:16px;opacity:.63}
+.starter-copy,.kit-guide .guide-copy {padding:21px}
+.starter-copy h2,.kit-guide h2 {font:400 1.65rem/1.16 var(--serif);letter-spacing:-.042em;color:var(--ink)}
+.starter-copy h2 {display:flex;gap:8px;align-items:center;justify-content:space-between}
+.starter-copy .icon {width:20px;height:20px}
+.starter-copy p,.kit-guide p {font-size:.875rem;line-height:1.55;margin-top:10px}
+.cover-link:hover h2,.picked>a:hover,.kit-part:hover,.case-line a:hover {color:var(--accent)}
+.picked,.kit-part {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line)}
+.picked>a,.kit-part {font-size:.91rem;color:var(--ink);font-weight:530;text-decoration:none;overflow-wrap:anywhere}
+.picked small {font-size:.78rem;font-weight:400;margin-top:3px}
+.kit-part .icon,.picked .icon {width:16px;opacity:.63}
 .chosen-list {padding:14px 20px 12px;border-radius:12px}
 .chosen-list p {font-size:.84rem;margin:0 0 15px}
 .chosen-list .section-title span,.checkout h2 span,.progress-label,[data-picked-count] {color:var(--accent);font:500 .84rem var(--sans);letter-spacing:0}
@@ -63,17 +61,18 @@
   .collection .inventory-row .room small {display:none}
   .collection .inventory-head {font-size:.75rem}
 }
-.kit-guide>div {padding:21px}
 .kit-guide p {margin:9px 0 0}
 .kit-guide .back {margin:12px 0 0;font-size:.9rem;color:var(--accent)}
-.presets {border-top:2px solid var(--ink)}
+.presets .kit-search {margin:0;padding:0 0 20px;border-bottom:2px solid var(--ink);flex-wrap:nowrap}
+.kit-search .search {min-width:0}
+.kit-pages {display:flex;align-items:center;justify-content:center;gap:16px;margin-top:20px;font-size:.88rem}
 .presets section {padding:22px 0 26px;border-bottom:1px solid var(--edge)}
 .presets header {font-size:.82rem;color:var(--muted);display:flex;gap:10px;align-items:center}
 .presets h2 {font:400 clamp(1.7rem,2.4vw,2.2rem)/1.2 var(--serif);margin:7px 0 16px;letter-spacing:-.04em;overflow-wrap:anywhere}
 .kit-part {justify-content:start;padding:13px 0;gap:15px}
 .kit-part code {flex:none;color:var(--muted);font-size:.82rem}
 .kit-part .icon {margin-left:auto}
-.presets form,.presets .button {margin-top:12px}
+.presets section form,.presets .button {margin-top:12px}
 .kit-editor {max-width:740px;margin:auto}
 .kit-editor .section-title {margin:28px 0 8px}
 .kit-editor p {margin-bottom:20px}
@@ -121,11 +120,12 @@
 @media(max-width:960px) {
   .collection,.kit-library {display:flex;flex-direction:column;gap:18px}
   [data-tray],.collection>.register-list,.presets,.kit-guide {width:100%;position:static}
-  .starter-copy,.chosen-list,.kit-library .kit-guide {display:none}
+  .starter-copy p,.chosen-list,.kit-library .kit-guide {display:none}
   .starter {border:none;background:none;border-radius:0}
   .cover-link {display:flex;align-items:center;gap:14px;padding:0 10px 0 0;border-radius:9px;background:var(--paper);border:1px solid var(--line)}
-  .cover-link span {margin:0;flex:1;font-size:1.23rem}
-  .cover-link .kit-photo {width:94px;height:64px}
+  .starter-copy {padding:0;flex:1}
+  .starter-copy h2 {font-size:1.23rem}
+  .cover-link .kit-signature {width:94px;height:64px}
   .mobile-selection {display:flex;position:fixed;bottom:16px;inset-inline:var(--gutter);z-index:4;min-height:50px;box-shadow:0 4px 16px #25091024}
   .mobile-selection span {margin-left:auto;display:inline-flex;align-items:center;gap:6px}
   .collection:has(.mobile-selection) {padding-bottom:72px}
@@ -155,7 +155,7 @@
   .kit-library .presets section {padding:19px 0 24px}
   .kit-part {gap:9px;font-size:.85rem;flex-wrap:wrap}
   .kit-part span:not(.badge) {flex:1}
-  .kit-library button,.kit-library .button {width:100%}
+  .kit-library section button,.kit-library .button {width:100%}
   .checkout .sheet {padding:16px}
   .checkout .picked {padding:7px 0}
   .checkout aside .section-title {margin-bottom:10px}
@@ -172,8 +172,8 @@
   .mobile-chosen small {font-size:.69rem}
   .device .inventory-row code {align-self:start;margin-top:2px}
   .device .inventory-row .room {grid-column:1/3;max-width:72px}
-  .cover-link .kit-photo {width:76px}
-  .cover-link span {font-size:1.1rem}
+  .cover-link .kit-signature {width:76px}
+  .starter-copy h2 {font-size:1.1rem}
   .mobile-selection {font-size:.75rem;gap:6px;padding-inline:9px}
   .mobile-selection .icon {width:15px}
   .catalog-actions {gap:6px;flex-wrap:wrap;width:100%}
@@ -190,19 +190,17 @@
   button,.button,.sections>a,.device,.kit-part,.handover-item,.slot,.queue-row,.profile>a {
     transition:background-color .17s,border-color .17s,color .17s,transform .15s,box-shadow .17s;
   }
-  .theme-switch button,.account summary>.icon,.cover-link .icon,.starter-copy .icon,.button .icon,.primary .icon,.back .icon,.slot-pick .icon {
+  .theme-switch button,.account summary>.icon,.cover-link .icon,.button .icon,.primary .icon,.back .icon,.slot-pick .icon {
     transition:transform .23s cubic-bezier(.2,.8,.25,1),background-color .2s;
   }
   .theme-switch [aria-pressed=true] .icon {animation:turn-in .32s ease-out both}
-  .cover-link .kit-photo {transition:transform .48s cubic-bezier(.2,.72,.3,1)}
   .drop[open] .popup,details[open]>.issue-note,.handover-item .issue-note:not([hidden]),.notice:not(.selection-error) {animation:unfold .2s ease-out both}
   .pick-device [aria-pressed=true] .icon,.picked:last-child {animation:settle .23s cubic-bezier(.15,.83,.3,1.18) both}
   .mobile-selection {animation:slide-up .23s ease-out both}
   button:active,.button:active {transform:scale(.977)}
   @media(hover:hover) {
-    .starter-copy a:hover .icon,.cover-link:hover .icon,.slot:hover .slot-pick .icon,.primary:hover .icon:last-child {transform:translateX(3px)}
+    .cover-link:hover .icon,.slot:hover .slot-pick .icon,.primary:hover .icon:last-child {transform:translateX(3px)}
     .back:hover .icon:first-child {transform:translateX(-3px)}
-    .cover-link:hover .kit-photo {transform:scale(1.018)}
     .pick-device [aria-pressed=false]:hover .icon {transform:rotate(90deg);transition:transform .22s}
   }
 }
