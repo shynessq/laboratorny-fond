@@ -6,7 +6,7 @@
   width:100%;
   overflow:hidden;
   isolation:isolate;
-  background:radial-gradient(ellipse at 38% 4%,#f5ece2,#e6d9cd 78%,#ddd0c6);
+  background:var(--soft);
 }
 [data-theme=dark] .kit-signature {
   background:radial-gradient(ellipse at 42% -20%,#51343a,#302125 74%,#281c20);
@@ -51,8 +51,37 @@
   --light:#493941;--base:#2a2227;--shade:#1f191d;--rim:#151015;--print:#f5e1d1;
 }
 .initial.last i {padding-inline-start:1.2cqw}
+[data-theme=light] .initial.first {--light:#fff;--base:#fffbfc;--shade:#f0e2e8;--rim:#d8b8c2;--print:#901c40}
+[data-theme=light] .initial.middle {--light:#c94767;--base:#a32145;--shade:#751132;--print:#fff7fa}
+[data-theme=light] .initial.last {--light:#4b3b4b;--base:#2b2431;--shade:#201b26;--print:#ffeff3}
+/* Let the lower edge of the moving cards pass behind the glass. */
+[data-theme=light] :is(.cover-link,.kit-guide) {
+  background:radial-gradient(ellipse at 91% 4%,#f6c0d0,transparent 71%),
+    radial-gradient(ellipse at 4% 5%,#fff,transparent 65%),linear-gradient(115deg,#f6dce5,#dad9ef);
+}
+[data-theme=light] .kit-signature {background:transparent}
+@media(min-width:961px) {
+  [data-theme=light] :is(.starter-copy,.period-filter) {
+    position:relative;margin:-9% 10px 10px;border-radius:14px;
+    background:var(--paper);border:1px solid #ffffffbe;
+    box-shadow:inset 0 1px 2px #fffd,0 3px 15px #6225420e;
+  }
+  [data-theme=light] .starter-copy {padding:16px}
+  [data-theme=light] .starter-copy p {color:#554b59}
+  [data-theme=light] .period-filter {padding-inline:16px}
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+    @media not all and (prefers-reduced-transparency:reduce) {
+      [data-theme=light] :is(.starter-copy,.period-filter) {
+        background:linear-gradient(145deg,#ffffffc2,#ffffff80);
+        -webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);
+      }
+    }
+  }
+}
 @media (max-width:960px) {
   .initial {scale:1.04}
+  [data-theme=light] .cover-link {background:linear-gradient(110deg,#f5dbe4,white 60%)}
+  [data-theme=light] .kit-guide {background:var(--paper)}
 }
 @media (prefers-reduced-motion:no-preference) {
   .kit-signature {view-transition-name:signature}

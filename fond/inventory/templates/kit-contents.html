@@ -6,7 +6,7 @@
 {% include 'kit-action.html' %}</header>
 <form class="filters" method="get">
 {% for name,value in request.GET.items %}{% if name != 'member' and name != 'part' %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
-<label class="search">{% icon 'search' %}<input name="member" type="search" aria-label="Поиск по составу" maxlength="160" value="{{ member }}" placeholder="Поиск по составу"></label><button>Найти</button>
+<label class="search">{% icon 'search' %}<input name="member" type="search" aria-label="Поиск по составу" maxlength="160" value="{{ member }}" placeholder="Поиск по составу"></label><button class="primary">Найти</button>
 </form>
 {% if time_error %}<p class="notice error">{{ time_error }}</p>{% endif %}
 <div class="list-caption"><h2>Приборы <span>{{ members.paginator.count }}</span></h2>{% if member %}<a href="{% querystring member=None part=None %}">Сбросить поиск</a>{% endif %}</div>

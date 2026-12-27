@@ -12,7 +12,7 @@
   <form class="filters kit-search" id="kit-filters" role="search" method="get">
     <label class="search">{% icon 'search' %}<input name="q" type="search" aria-label="Поиск по комплектам, приборам и номерам" maxlength="160" value="{{ query }}" placeholder="Название или номер"></label>
     <select name="lab" aria-label="Лаборатория"><option value="">Все лаборатории</option>{% for l in labs %}<option value="{{ l.pk }}" {% if l.pk|stringformat:"s" == lab_id %}selected{% endif %}>{{ l.room }} · {{ l.title }}</option>{% endfor %}</select>
-    <button>Найти</button>
+    <button class="primary">Найти</button>
   </form>
   <aside class="kit-guide">
     {% include 'signature.html' %}

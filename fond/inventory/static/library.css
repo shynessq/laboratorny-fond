@@ -1,6 +1,6 @@
 /* Equipment library */
 .kit-library {grid-template-areas:"search period" "list period";row-gap:16px}
-.kit-library .presets {grid-area:list;border-top:2px solid var(--ink)}
+.kit-library .presets {grid-area:list;border-top:1px solid var(--line)}
 .kit-library .kit-guide {grid-area:period}
 .kit-search,.picker-search {grid-area:search;flex-wrap:nowrap;margin:0}
 .kit-search .search,.picker-search .search {min-width:0}
@@ -43,7 +43,7 @@
 .picker-pane,.kit-basics>div {min-width:0}
 .picker-search {margin-bottom:20px}
 .kit-editor [hidden] {display:none}
-[data-devices] {border-top:2px solid var(--ink)}
+[data-devices] {border-top:1px solid var(--line)}
 [data-devices][aria-busy] {opacity:.55}
 [data-devices] .list-caption {border-bottom:1px solid var(--line);padding:3px 0}
 [data-devices] .plain,.kit-basket .plain {color:var(--accent);font-size:.82rem}
@@ -54,11 +54,11 @@
 .device-option input {width:18px;height:18px;accent-color:var(--accent);margin:0}
 .device-option small {margin-top:3px}
 .device-option .badge {justify-self:end}
-.kit-basket {position:sticky;top:18px;padding:12px 20px 20px;overflow-wrap:anywhere}
+.kit-basket {position:sticky;top:calc(var(--mast-height) + 18px);padding:12px 20px 20px;overflow-wrap:anywhere}
 .kit-basket [data-count] {color:var(--accent);font-size:.92rem;margin-left:4px}
 .kit-basket .section-title {min-height:46px}
 .kit-basket p {font-size:.85rem;margin:5px 0 12px}
-.kit-chosen {max-height:clamp(145px,calc(100dvh - 320px),540px);overflow:auto;overscroll-behavior:contain}
+.kit-chosen {max-height:clamp(145px,calc(100dvh - var(--mast-height) - 320px),540px);overflow:auto;overscroll-behavior:contain}
 .choice {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:.9rem}
 .choice .plain {width:44px;flex:none;justify-content:center}
 .kit-basket .check {margin:10px 0 12px;cursor:pointer}
@@ -113,7 +113,7 @@
   .kit-basics {gap:12px}
   .kit-basket {position:static;padding:13px 15px}
   .return-search {display:flex;margin:8px auto 0}
-  .to-basket {display:flex;position:fixed;inset-inline:var(--gutter);bottom:calc(74px + env(safe-area-inset-bottom));box-shadow:0 0 0 8px var(--bg);z-index:4}
+  .to-basket {display:flex;position:fixed;inset-inline:var(--gutter);bottom:var(--dock-offset);box-shadow:0 4px 16px #25091024;z-index:4}
   .kit-editor {padding-bottom:62px}
   .kit-editor.in-basket .to-basket {display:none}
   .choice {font-size:.86rem}

@@ -4,7 +4,7 @@
 <header class="pagehead"><div><h1>Каталог оборудования</h1></div>
 {% if user.employee %}<div class="catalog-actions"><a class="button" href="{% url 'kits' %}">{% icon 'layers' %}Комплекты</a><a class="button primary" href="{% url 'asset-new' %}">{% icon 'plus' %}Добавить прибор</a></div>{% else %}<a class="button calendar-shortcut" href="{% url 'calendar' %}">{% icon 'calendar-days' %}Открыть календарь</a>{% endif %}</header>
 <form class="filterbar catalog-filters" method="get">
-<div class="search-line"><label class="search">{% icon 'search' %}<input name="q" maxlength="160" value="{{ term }}" aria-label="Поиск прибора" placeholder="Название или номер"></label><button>Найти</button></div><div class="pickers">
+<div class="search-line"><label class="search">{% icon 'search' %}<input name="q" maxlength="160" value="{{ term }}" aria-label="Поиск прибора" placeholder="Название или номер"></label><button class="primary">Найти</button></div><div class="pickers">
 <label><span class="sr">Лаборатория</span><select name="lab"><option value="">Все лаборатории</option>{% for l in labs %}<option {% if l.pk|stringformat:"s" == lab_id %}selected{% endif %} value="{{ l.pk }}">{{ l.room }} · {{ l.title }}</option>{% endfor %}</select></label>
 <label><span class="sr">Доступность</span><select name="status"><option value="">Все состояния</option>{% for s in statuses %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></div>
 </form>

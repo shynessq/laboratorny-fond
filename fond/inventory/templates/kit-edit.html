@@ -16,7 +16,7 @@
   <div class="picker-pane" id="pick-equipment">
     <form class="filters picker-search" method="get" action="{% url 'kit-picker' %}">
       <label class="search">{% icon 'search' %}<input type="search" name="q" maxlength="160" placeholder="Название, номер или полка" aria-label="Поиск приборов"></label>
-      <button>Найти</button>
+      <button class="primary">Найти</button>
     </form>
     <p class="notice error" data-picker-error hidden role="alert"></p>
     <div data-devices>{% include 'picker.html' %}</div>
