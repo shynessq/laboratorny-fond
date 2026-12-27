@@ -1,19 +1,46 @@
-{% extends 'base.html' %}{% load fund_ui %}
+{% extends 'base.html' %}{% load fund_ui static %}
+{% block extra_head %}<script defer src="{% static 'kit-editor.js' %}"></script>{% endblock %}
 {% block title %}Состав комплекта{% endblock %}
 {% block content %}
-<div class="kit-editor">
 <a href="{% url 'kits' %}" class="back">{% icon 'arrow-left' %}Комплекты</a>
 <header class="pagehead"><h1>{% if kit %}Состав комплекта{% else %}Новый комплект{% endif %}</h1></header>
-<form method="post" class="sheet">{% csrf_token %}{{ form.non_field_errors }}
-<div class="field">{{ form.title.label_tag }}{{ form.title }}{{ form.title.errors }}</div>
-<div class="section-title"><h2>Приборы</h2><span data-picked-count></span></div>
-<p>Выберите хотя бы два прибора из одной лаборатории.</p>{{ form.items.errors }}
-{% regroup form.items.field.queryset by lab as labs %}
-{% for group in labs %}<fieldset class="lab-choice"><legend>{{ group.grouper }}</legend>
-{% for item in group.list %}<label class="check">
-<input type="checkbox" name="items" value="{{ item.pk }}" {% if item.pk|stringformat:"s" in form.items.value or item.pk in form.items.value %}checked{% endif %}>
-<span>{{ item.title }} {{ item.model }}</span><code>{{ item.code }}</code></label>{% endfor %}
-</fieldset>{% endfor %}
-<label class="check">{{ form.active }}Показывать студентам</label>
-<button class="primary">Сохранить комплект</button></form></div>
+{% if labs %}
+<div class="kit-editor">
+  <form method="post" id="save-kit" class="kit-basics">{% csrf_token %}
+    <div><label for="id_title">Название комплекта</label>{{ form.title }}{{ form.title.errors }}</div>
+    <div><label for="picker-lab">Лаборатория</label>
+      <select id="picker-lab" name="lab">{% for l in labs %}<option value="{{ l.pk }}" {% if l == lab %}selected{% endif %}>{{ l.room }} · {{ l.title }}</option>{% endfor %}</select>
+    </div>
+    {{ form.non_field_errors }}{{ form.items.errors }}
+  </form>
+  <div class="picker-pane" id="pick-equipment">
+    <form class="filters picker-search" method="get" action="{% url 'kit-picker' %}">
+      <label class="search">{% icon 'search' %}<input type="search" name="q" maxlength="160" placeholder="Название, номер или полка" aria-label="Поиск приборов"></label>
+      <button>Найти</button>
+    </form>
+    <p class="notice error" data-picker-error hidden role="alert"></p>
+    <div data-devices>{% include 'picker.html' %}</div>
+  </div>
+  <aside class="sheet kit-basket" id="chosen">
+    <div class="section-title"><h2>В комплекте <span data-count aria-live="polite">{{ chosen_items|length }}</span></h2>
+      <button type="button" class="plain" data-clear>Очистить</button>
+    </div>
+    <p data-minimum>Выберите хотя бы два прибора из одной лаборатории.</p>
+    <label class="search chosen-filter" hidden>{% icon 'search' %}<input type="search" data-in-set placeholder="Найти в составе" aria-label="Найти в составе"></label>
+    <div class="kit-chosen">
+      {% for a in chosen_items %}{% include 'choice.html' %}{% endfor %}
+    </div>
+    <p class="empty" data-no-match hidden>В составе ничего не найдено</p>
+    <label class="check"><input form="save-kit" type="checkbox" name="active" {% if form.active.value %}checked{% endif %}>Показывать студентам</label>
+    <button class="primary stretch" form="save-kit">Сохранить комплект</button>
+    <a class="return-search" href="#pick-equipment">Вернуться к приборам</a>
+  </aside>
+  <template id="choice">{% include 'choice.html' %}</template>
+  <a class="button primary to-basket" href="#chosen">{% icon 'layers' %}В комплекте <span data-count>{{ chosen_items|length }}</span>{% icon 'arrow-right' %}</a>
+  <dialog class="sheet change-lab">
+    <h2>Очистить состав?</h2><p>Приборы для одного комплекта должны быть из одной лаборатории. Название сохранится.</p>
+    <form method="dialog"><button value="stay" autofocus>Отмена</button><button value="confirm" class="primary">Очистить</button></form>
+  </dialog>
+</div>
+{% else %}<p class="empty">Сначала добавьте лабораторию.</p>{% endif %}
 {% endblock %}

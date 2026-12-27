@@ -4,11 +4,12 @@ from uuid import uuid4
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Prefetch
 from django.utils import timezone
 
 from .availability import DAY, free_period, midnight, timetable, unavailable
 from .domain import assets_for, log
-from .models import Booking, Selection
+from .models import Booking, Selection, Work
 
 
 def common_periods(columns):
@@ -63,7 +64,21 @@ def shared_schedule(items, day, user):
 
 def selection_for(user):
     draft = Selection.objects.filter(user=user).first()
-    items = list(draft.items.select_related("lab").order_by("code")) if draft else []
+    items = (
+        list(
+            draft.items.select_related("lab")
+            .prefetch_related(
+                Prefetch(
+                    "works",
+                    queryset=Work.objects.filter(finished=None),
+                    to_attr="open_works",
+                )
+            )
+            .order_by("code")
+        )
+        if draft
+        else []
+    )
     return draft, items
 
 

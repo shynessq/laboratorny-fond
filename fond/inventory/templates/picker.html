@@ -1,0 +1,16 @@
+{% load fund_ui %}
+<div class="list-caption"><h2>Приборы <span>{{ devices.paginator.count }}</span></h2>
+{% if devices %}<button type="button" class="plain" data-page-add title="Выбрать все приборы на этой странице">Выбрать все · {{ devices|length }}</button>{% endif %}</div>
+{% for a in devices %}
+<label class="device-option">
+  <input type="checkbox" value="{{ a.pk }}" data-title="{{ a.title }}" data-model="{{ a.model }}" data-code="{{ a.code }}">
+  <span><strong>{{ a.title }} {{ a.model }}</strong><small>{{ a.location }}</small></span>
+  <code>{{ a.code }}</code>{% badge a.display_status %}
+</label>
+{% empty %}<p class="empty">{% if search %}Ничего не найдено. <button class="plain" type="button" data-reset>Сбросить поиск</button>{% else %}В лаборатории пока нет приборов.{% endif %}</p>{% endfor %}
+{% if devices.has_other_pages %}
+<nav class="kit-pages" aria-label="Страницы приборов">
+  {% if devices.has_previous %}<button type="button" data-page="{{ devices.previous_page_number }}" aria-label="Предыдущая страница">{% icon 'chevron-left' %}</button>{% endif %}
+  <span>{{ devices.number }} из {{ devices.paginator.num_pages }}</span>
+  {% if devices.has_next %}<button type="button" data-page="{{ devices.next_page_number }}" aria-label="Следующая страница">{% icon 'chevron-right' %}</button>{% endif %}
+</nav>{% endif %}

@@ -87,17 +87,50 @@
     refresh();
   }
 
-  const editor = document.querySelector(".kit-editor");
-  if (editor) {
-    const labs = [...editor.querySelectorAll(".lab-choice")];
-    const update = () => {
-      const used = labs.filter(lab => lab.querySelector(":checked"));
-      for (const lab of labs) lab.disabled = used.length === 1 && !used.includes(lab);
-      editor.querySelector("[data-picked-count]").textContent =
-        "Выбрано " + editor.querySelectorAll(".lab-choice :checked").length;
+  document.addEventListener("click", event => {
+    const link = event.target.closest("a.swap");
+    const request = document.querySelector(".checkout #request");
+    if (!link || !request) return;
+    const {start, end} = request.elements;
+    if (start.value && start.value.slice(0,10) === end.value.slice(0,10)) {
+      link.search = new URLSearchParams({date:start.value.slice(0,10),start:start.value,end:end.value});
+    }
+  });
+
+  const inSet = document.querySelector("[data-in-set]");
+  if (inSet) {
+    inSet.addEventListener("input", () => {
+      const term = inSet.value.toLocaleLowerCase().trim().split(/\s+/);
+      const rows = document.querySelectorAll(".checkout-items .picked,.kit-chosen .choice");
+      let visible = 0;
+      for (const row of rows) {
+        const text = [...row.querySelectorAll("strong,small,a:first-child")].map(el=>el.textContent).join(" ").toLocaleLowerCase();
+        row.hidden = !term.every(word => text.includes(word));
+        if (!row.hidden) visible++;
+      }
+      document.querySelector("[data-no-match]").hidden = visible > 0;
+    });
+  }
+
+  const filters = document.getElementById("kit-filters");
+  if (filters) {
+    const period = document.querySelector(".period-filter");
+    const {date, from, to, free, lab} = filters.elements;
+    if (matchMedia("(min-width:961px)").matches) period.open = true;
+    const plusHour = value => {
+      const [hour, mins] = value.split(":").map(Number);
+      return hour === 23 ? "23:59" : String(hour+1).padStart(2,"0") + ":" + String(mins).padStart(2,"0");
     };
-    editor.addEventListener("change", update);
-    update();
+    date.addEventListener("change", () => {
+      if (date.value > date.min && !from.value && !to.value) {
+        from.value = "09:00";
+        to.value = "10:00";
+      }
+    });
+    from.addEventListener("change", () => {
+      if (from.value && (!to.value || from.value >= to.value)) to.value = plusHour(from.value);
+    });
+    for (const control of [free, lab]) control.addEventListener("change", ()=>filters.requestSubmit());
   }
 
   const handover = document.querySelector(".handover");

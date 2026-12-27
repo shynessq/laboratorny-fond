@@ -1,9 +1,8 @@
-from datetime import timedelta
-
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Prefetch
 from django.http import Http404, HttpResponse, JsonResponse
@@ -14,7 +13,6 @@ from django.views.decorators.http import require_POST
 
 from .availability import (
     current_status,
-    holding,
     selected_date,
     service_reason,
     timetable,
@@ -31,9 +29,10 @@ from .domain import (
     tickets_for,
     unavailable,
 )
+from .finder import PAGE_ITEMS, STATUSES, by_lab, find_assets, with_status
 from .forms import AssetForm, BookingForm, LabForm, SignIn, SignUp, TicketForm
 from .kit_views import tray
-from .models import Asset, Booking, Member, Reply, Work
+from .models import Asset, Member, Reply, Work
 from .planner import planner
 
 
@@ -88,57 +87,27 @@ def home(request):
 
 @login_required
 def catalog(request):
-    now = timezone.now()
-    rows = (
-        assets_for(request.user)
-        .prefetch_related(
-            Prefetch(
-                "works",
-                queryset=Work.objects.filter(finished__isnull=True),
-                to_attr="open_works",
-            ),
-            Prefetch(
-                "bookings",
-                queryset=holding(
-                    Booking.objects.all(), now, now + timedelta(microseconds=1), now
-                ),
-                to_attr="current_holds",
-            ),
-        )
-        .order_by("lab__room", "code")
-    )
-    labs = labs_for(request.user)
-    term = request.GET.get("q", "").strip().casefold()
+    term = request.GET.get("q", "").strip()[:160]
     lab_id = request.GET.get("lab", "")
-    if lab_id.isascii() and lab_id.isdecimal() and len(lab_id) <= 18:
-        rows = rows.filter(lab_id=lab_id)
+    rows = by_lab(assets_for(request.user), lab_id)
+    rows = with_status(find_assets(rows, term, storage=request.user.employee))
     status = request.GET.get("status", "")
-    assets = []
-    for asset in rows:
-        # SQLite's default case-insensitive comparison covers ASCII only.
-        searchable = f"{asset.code} {asset.title} {asset.model} {asset.purpose}"
-        if term and term not in searchable.casefold():
-            continue
-        asset.display_status = current_status(asset, now)
-        if not status or asset.display_status == status:
-            assets.append(asset)
+    if status in STATUSES:
+        rows = rows.filter(display_status=status)
+    page = Paginator(rows.order_by("lab__room", "code"), PAGE_ITEMS).get_page(
+        request.GET.get("page")
+    )
     return render(
         request,
         "catalog.html",
         {
             **tray(request.user),
-            "assets": assets,
-            "labs": labs,
+            "assets": page,
+            "labs": labs_for(request.user),
             "term": term,
             "lab_id": lab_id,
             "status": status,
-            "statuses": [
-                "Доступен",
-                "На руках",
-                "Забронирован",
-                "Требует проверки",
-                "Неисправен",
-            ],
+            "statuses": STATUSES,
             "nav": "catalog",
         },
     )

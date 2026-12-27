@@ -1,0 +1,2 @@
+{% load fund_ui %}
+<a class="kit-part" href="{% url 'asset' a.pk %}"><code>{{ a.code }}</code><span>{{ a.title }} {{ a.model }}{% if user.employee %}<small>{{ a.location }}</small>{% endif %}</span>{% badge a.display_status %}{% icon 'chevron-right' %}</a>

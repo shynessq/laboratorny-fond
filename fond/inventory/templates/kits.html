@@ -1,41 +1,59 @@
-{% extends 'base.html' %}{% load fund_ui %}
+{% extends 'base.html' %}{% load fund_ui static %}
 {% block title %}Комплекты{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'catalog' %}">{% icon 'arrow-left' %}Каталог</a>
 <header class="pagehead">
-  <div><h1>Готовые комплекты</h1>
-    <p>{% if user.employee %}Состав можно менять. Поданные заявки сохранят прежние приборы.{% else %}Одна заявка, одно время и один пункт выдачи.{% endif %}</p>
-  </div>
+  <h1>Готовые комплекты</h1>
   {% if user.employee %}<a class="button primary" href="{% url 'kit-new' %}">{% icon 'plus' %}Новый комплект</a>
-  {% elif selection %}<a href="{% url 'checkout' %}" class="button">{% icon 'layers' %}Мой комплект · {{ selection|length }}</a>{% endif %}
+  {% elif selection %}<a href="{% url 'checkout' %}" class="button">{% icon 'layers' %}Мой комплект · {{ selection|length }}</a>
+  {% else %}<a class="button" href="{% url 'catalog' %}#devices">{% icon 'plus' %}Собрать свой</a>{% endif %}
 </header>
 <div class="kit-library">
+  <form class="filters kit-search" id="kit-filters" role="search" method="get">
+    <label class="search">{% icon 'search' %}<input name="q" type="search" aria-label="Поиск по комплектам, приборам и номерам" maxlength="160" value="{{ query }}" placeholder="Название или номер"></label>
+    <select name="lab" aria-label="Лаборатория"><option value="">Все лаборатории</option>{% for l in labs %}<option value="{{ l.pk }}" {% if l.pk|stringformat:"s" == lab_id %}selected{% endif %}>{{ l.room }} · {{ l.title }}</option>{% endfor %}</select>
+    <button>Найти</button>
+  </form>
   <aside class="kit-guide">
     {% include 'signature.html' %}
-    {% if not user.employee %}<div class="guide-copy"><h2>Свой набор</h2><p>Можно изменить любой комплект или собрать его с нуля в каталоге.</p><a class="back" href="{% url 'catalog' %}">Выбрать приборы {% icon 'arrow-right' %}</a></div>{% endif %}
+    <details class="period-filter" {% if time_error %}open{% endif %}>
+      <summary>{% icon 'calendar-days' %}<span>{% if window %}{{ day|date:"j E" }} · {{ start_time }}–{{ end_time }}{% else %}Дата и время{% endif %}</span>{% icon 'chevron-down' %}</summary>
+      <div class="period-controls">
+        <label>Дата выдачи <small>МСК</small><input type="date" name="date" form="kit-filters" min="{{ today|date:'Y-m-d' }}" value="{{ day|date:'Y-m-d' }}"></label>
+        <div><label>Получение<input name="from" type="time" value="{{ start_time }}" form="kit-filters"></label>
+        <label>Возврат до<input name="to" type="time" value="{{ end_time }}" form="kit-filters"></label></div>
+        <button form="kit-filters" class="stretch">Проверить время</button>
+        {% if window or time_error %}<a href="{% querystring date=None from=None to=None page=None %}">Вернуться к текущему времени</a>{% endif %}
+      </div>
+    </details>
   </aside>
   <div class="presets" id="sets">
-    <form class="filters kit-search" role="search" method="get">
-      <label class="search">{% icon 'search' %}<input name="q" type="search" aria-label="Поиск по комплектам, приборам и аудиториям" value="{{ query }}" placeholder="Поиск комплектов"></label>
-      <button>Найти</button>
-    </form>
-    {% if query %}<div class="row"><span>Найдено · {{ kits.paginator.count }}</span><a href="{% url 'kits' %}">Сбросить поиск</a></div>{% endif %}
-    {% for kit in kits %}<section id="kit-{{ kit.pk }}">
-      <header><span>{{ kit.lab.room }} · {{ kit.lab.title }}</span>{% if not kit.active %}{% badge 'Скрыт' %}{% endif %}</header>
-      <h2>{{ kit.title }}</h2>
-      {% for a in kit.items.all|dictsort:"code" %}<a class="kit-part" href="{% url 'asset' a.pk %}"><code>{{ a.code }}</code><span>{{ a.title }} {{ a.model }}</span>{% if a.condition != 'good' %}{% badge a.get_condition_display %}{% endif %}{% icon 'chevron-right' %}</a>{% endfor %}
-      {% if user.employee %}<a class="button" href="{% url 'kit-edit' kit.pk %}">Изменить состав</a>
-      {% else %}<form method="post" action="{% url 'selection' %}">{% csrf_token %}
-        <input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="preset" value="{{ kit.pk }}">
-        <button class="primary" name="action" value="replace">{% if selection %}Заменить мой комплект{% else %}Выбрать время{% endif %}{% icon 'arrow-right' %}</button>
-      </form>{% endif %}
-    </section>{% empty %}<p class="empty">{% if query %}Попробуйте другое название или номер прибора.{% else %}Готовых комплектов пока нет.{% endif %} <a href="{% url 'catalog' %}">Перейти в каталог</a></p>{% endfor %}
-    {% if kits.has_other_pages %}
-    <nav class="kit-pages" aria-label="Страницы комплектов">
-      {% if kits.has_previous %}<a class="icon-button" href="{% querystring page=kits.previous_page_number %}#sets" aria-label="Предыдущая страница">{% icon 'chevron-left' %}</a>{% endif %}
-      <span>{{ kits.number }} из {{ kits.paginator.num_pages }}</span>
-      {% if kits.has_next %}<a class="icon-button" href="{% querystring page=kits.next_page_number %}#sets" aria-label="Следующая страница">{% icon 'chevron-right' %}</a>{% endif %}
-    </nav>
+    <div class="kit-count">
+      <span>{% if kits.has_other_pages %}{{ kits.start_index }}–{{ kits.end_index }} из {{ kits.paginator.count }}{% else %}Найдено · {{ kits.paginator.count }}{% endif %}</span>
+      {% if query or lab_id or free_only or window or time_error %}<a href="{% url 'kits' %}">Сбросить поиск</a>{% endif %}
+      <label class="check"><input type="checkbox" name="free" value="1" form="kit-filters" {% if free_only %}checked{% endif %}>Только свободные</label>
+    </div>
+    {% if time_error %}<p role="alert" class="notice error">{{ time_error }}</p>{% else %}
+    {% for kit in kits %}
+      <section id="kit-{{ kit.pk }}">
+        <div class="kit-title">
+          <div class="kit-meta"><span>{{ kit.lab.room }} · {{ kit.lab.title }}</span>{% if not kit.active %}{% badge 'Скрыт' %}{% endif %}</div>
+          <h2>{{ kit.title }}</h2>
+          <p>{{ kit.names|join:" · " }}{% if kit.size > kit.names|length %} и ещё {{ kit.extra }}{% endif %}</p>
+        </div>
+        <div class="kit-state">{% if kit.blocked %}{% badge kit.problem %}{% elif window %}{% badge 'Свободен' %}{% else %}{% badge 'Свободен сейчас' %}{% endif %}</div>
+        <div class="kit-action">{% include 'kit-action.html' %}</div>
+        <details class="kit-expand">
+          <summary>{% icon 'chevron-down' %}Состав · {{ kit.size }}</summary>
+          {% for a in kit.sample %}{% include 'kit-line.html' %}{% endfor %}
+          {% if kit.size > kit.sample|length %}<a class="all-parts" href="{% url 'kit-contents' kit.pk %}{% querystring %}">Все позиции · {{ kit.size }} {% icon 'arrow-right' %}</a>{% endif %}
+        </details>
+      </section>
+    {% empty %}
+      <div class="empty"><p>{% if query or lab_id or free_only %}Комплектов по этим условиям нет.{% else %}Готовых комплектов пока нет.{% endif %}</p>
+      {% if query or lab_id or free_only %}<a href="{% url 'kits' %}">Показать все комплекты</a>{% elif user.employee %}<a href="{% url 'kit-new' %}">Создать первый комплект</a>{% else %}<a href="{% url 'catalog' %}">Собрать свой в каталоге</a>{% endif %}</div>
+    {% endfor %}
+    {% include 'pager.html' with page=kits anchor="sets" %}
     {% endif %}
   </div>
 </div>

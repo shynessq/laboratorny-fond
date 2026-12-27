@@ -1,0 +1,10 @@
+{% load fund_ui %}
+{% if user.employee %}
+  <a class="button" href="{% url 'kit-edit' kit.pk %}">Изменить состав</a>
+{% else %}
+  <form method="post" action="{% url 'selection' %}">{% csrf_token %}
+    <input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="preset" value="{{ kit.pk }}">
+    {% if window %}<input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}"><input type="hidden" name="from" value="{{ start_time }}"><input type="hidden" name="to" value="{{ end_time }}">{% endif %}
+    <button class="{% if not kit.blocked %}primary{% endif %}" name="action" value="replace">{% if selection %}Заменить мой комплект{% elif kit.blocked %}Изменить набор{% elif window %}К заявке{% else %}Выбрать время{% endif %}{% icon 'arrow-right' %}</button>
+  </form>
+{% endif %}

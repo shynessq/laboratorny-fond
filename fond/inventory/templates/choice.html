@@ -1,0 +1,6 @@
+{% load fund_ui %}
+<div class="choice">
+  <input type="hidden" form="save-kit" name="items" value="{{ a.pk }}">
+  <div><strong>{{ a.title }}</strong><small>{{ a.model }} · {{ a.code }}</small></div>
+  <button type="button" class="plain" aria-label="Убрать {{ a.code }}">{% icon 'x' %}</button>
+</div>

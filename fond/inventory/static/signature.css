@@ -1,6 +1,6 @@
 /* A type-only signature. The letterforms use the same local serif as the catalog. */
 .kit-signature {
-  container-type:inline-size;
+  container-type:inline-size;position:relative;
   display:grid;
   aspect-ratio:1.9;
   width:100%;
@@ -11,8 +11,10 @@
 [data-theme=dark] .kit-signature {
   background:radial-gradient(ellipse at 42% -20%,#51343a,#302125 74%,#281c20);
 }
+/* The hit area must never follow the tilted or rising letter. */
+.fan-zones {display:none}
 .monogram {
-  display:grid;
+  pointer-events:none;display:grid;
   place-items:center;
   transform-style:preserve-3d;
   perspective:210cqw;
@@ -65,12 +67,15 @@
   .cover-link:active .monogram {transform:scale(.94);transition-duration:130ms}
   .cover-link:focus-visible .middle i {transform:translateY(-2cqw)}
   @media(hover:hover) {
+    .fan-zones {position:absolute;inset:0;display:grid;grid-template-columns:38% 24% 38%}
     :is(.cover-link,.kit-guide):hover .first i {transform:translateX(-2.2cqw) rotate(-5deg)}
     :is(.cover-link,.kit-guide):hover .middle i {transform:translateY(-2.4cqw) rotate(3deg)}
     :is(.cover-link,.kit-guide):hover .last i {transform:translateX(2.2cqw) rotate(5deg)}
-    .monogram:has(.first:hover) {transform:perspective(180cqw) rotateY(10deg) rotateZ(-2deg)}
-    .monogram:has(.last:hover) {transform:perspective(180cqw) rotateY(-10deg) rotateZ(2deg)}
-    :is(.cover-link,.kit-guide) .initial:hover i {transform:translateY(-3.2cqw) scale(1.055)}
+    .kit-signature:has(.fan-zones span:first-child:hover) .monogram {transform:perspective(180cqw) rotateY(10deg) rotateZ(-2deg)}
+    .kit-signature:has(.fan-zones span:last-child:hover) .monogram {transform:perspective(180cqw) rotateY(-10deg) rotateZ(2deg)}
+    .kit-signature:has(.fan-zones span:first-child:hover) .monogram .first i,
+    .kit-signature:has(.fan-zones span:nth-child(2):hover) .monogram .middle i,
+    .kit-signature:has(.fan-zones span:last-child:hover) .monogram .last i {transform:translateY(-3.2cqw) scale(1.055)}
   }
 }
 @keyframes turn-type {

@@ -237,3 +237,167 @@ class KitTests(TestCase):
         self.assertEqual(len(result.context["kits"]), 2)
         self.assertContains(result, "Стенд 11")
         self.assertNotContains(result, self.preset.title)
+
+    def test_selected_window_excludes_busy_and_serviced_sets(self):
+        day = self.now.date() + timedelta(days=2)
+        start = self.now.replace(hour=10, minute=0) + timedelta(days=2)
+        hold = Booking.objects.create(
+            user=self.student,
+            asset=self.b,
+            start=start,
+            end=start + timedelta(hours=1),
+            state="ready",
+        )
+        url = reverse("kits")
+        params = {"date": day, "from": "09:30", "to": "10:30", "free": "1"}
+        self.assertEqual(
+            self.client.get(url, params).context["kits"].paginator.count, 0
+        )
+        params["to"] = "10:00"
+        response = self.client.get(url, params)
+        self.assertEqual(response.context["kits"].paginator.count, 1)
+        hold.delete()
+        work = Work.objects.create(asset=self.a, reason="Проверка")
+        self.assertEqual(
+            self.client.get(url, params).context["kits"].paginator.count, 0
+        )
+        work.delete()
+        self.assertContains(
+            self.client.get(url, dict(params, to="09:00")), "Возврат должен быть позже"
+        )
+        self.assertContains(
+            self.client.get(url, dict(params, date="bad")), "Проверьте дату"
+        )
+        self.assertFalse(
+            self.client.get(url, dict(params, lab=self.foreign.lab_id)).context["kits"]
+        )
+
+    def test_period_goes_to_checkout_and_swap_preserves_original(self):
+        day = self.now.date() + timedelta(days=3)
+        response = self.client.post(
+            reverse("selection"),
+            {
+                "action": "replace",
+                "preset": self.preset.pk,
+                "revision": str(self.rev),
+                "date": day,
+                "from": "13:15",
+                "to": "14:45",
+            },
+            follow=True,
+        )
+        self.assertEqual(response.context["form"].initial["start"], f"{day}T13:15")
+        self.assertEqual(response.context["form"].initial["end"], f"{day}T14:45")
+        url = reverse("swap", args=[self.b.pk]) + "?" + response.request["QUERY_STRING"]
+        rev = str(Selection.objects.get().revision)
+        self.assertEqual(list(self.client.get(url).context["items"]), [self.c])
+        for bad in (self.a, self.foreign):
+            self.client.post(url, {"asset": bad.pk, "revision": rev})
+            self.assertEqual(str(Selection.objects.get().revision), rev)
+        result = self.client.post(
+            url, {"asset": self.c.pk, "revision": rev}, follow=True
+        )
+        self.assertEqual(result.context["form"].initial["end"], f"{day}T14:45")
+        self.assertSetEqual(set(Selection.objects.get().items.all()), {self.a, self.c})
+        self.assertSetEqual(set(self.preset.items.all()), {self.a, self.b})
+
+    def test_swap_rechecks_hold_when_posted(self):
+        url = reverse("swap", args=[self.b.pk])
+        self.assertContains(self.client.get(url), self.c.code)
+        Booking.objects.create(
+            user=self.student, asset=self.c, state="ready", **self.data
+        )
+        self.client.post(url, {"asset": self.c.pk, "revision": str(self.rev)})
+        self.assertSetEqual(set(Selection.objects.get().items.all()), {self.a, self.b})
+
+    def test_paginated_catalog_and_secure_picker(self):
+        assets = [
+            Asset.objects.create(
+                title=f"Датчик {i}",
+                model="Модель",
+                code=f"NEW-{i:02}",
+                lab=self.lab,
+                location="Закрытая полка",
+                kit="Коробка",
+            )
+            for i in range(32)
+        ]
+        url = reverse("catalog")
+        first = self.client.get(url, {"q": "датчик"})
+        self.assertEqual(len(first.context["assets"]), 24)
+        self.assertEqual(first.context["assets"].paginator.count, 33)
+        self.assertNotContains(first, assets[-1].code)
+        self.assertContains(
+            self.client.get(url, {"q": "датчик", "page": "2"}), assets[-1].code
+        )
+        self.assertNotContains(self.client.get(url, {"q": "Закрытая"}), assets[0].code)
+        picker_url = reverse("kit-picker")
+        self.assertEqual(
+            self.client.get(picker_url, {"lab": self.lab.pk}).status_code, 403
+        )
+        self.client.force_login(self.tech)
+        self.assertEqual(
+            self.client.get(picker_url, {"lab": self.foreign.lab.pk}).status_code, 404
+        )
+        page = self.client.get(picker_url, {"lab": self.lab.pk, "q": "закрытая"})
+        self.assertEqual(page.context["devices"].paginator.count, 32)
+        self.assertEqual(len(page.context["devices"]), 12)
+        self.assertNotContains(self.client.get(reverse("kit-new")), assets[-1].code)
+        self.assertContains(
+            self.client.get(picker_url, {"lab": self.lab.pk, "q": "NEW-31"}),
+            assets[-1].code,
+        )
+        self.assertRedirects(
+            self.client.post(
+                reverse("kit-new"),
+                {
+                    "title": "Разные страницы",
+                    "items": [assets[0].pk, assets[-1].pk],
+                    "active": "on",
+                },
+            ),
+            reverse("kits"),
+        )
+        self.assertEqual(Kit.objects.get(title="Разные страницы").items.count(), 2)
+
+    def test_long_kit_is_previewed_and_has_a_private_searchable_contents_page(self):
+        many = [
+            Asset.objects.create(title="Блок", code=f"LONG-{i:02}", lab=self.lab)
+            for i in range(30)
+        ]
+        self.preset.items.add(*many)
+        kit = self.client.get(reverse("kits")).context["kits"][0]
+        self.assertEqual((kit.size, len(kit.sample)), (32, 5))
+        url = reverse("kit-contents", args=[self.preset.pk])
+        self.assertEqual(len(self.client.get(url).context["members"]), 24)
+        self.assertEqual(
+            list(self.client.get(url, {"member": "long-29"}).context["members"]),
+            [many[-1]],
+        )
+        Kit.objects.update(active=False)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.outside)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_catalog_filters_before_page_and_keeps_real_time_status(self):
+        Booking.objects.create(
+            user=self.student, asset=self.b, state="ready", **self.data
+        )
+        self.assertEqual(
+            list(
+                self.client.get(reverse("catalog"), {"status": "Забронирован"}).context[
+                    "assets"
+                ]
+            ),
+            [self.b],
+        )
+        self.assertEqual(
+            len(self.client.get(reverse("kits"), {"free": "1"}).context["kits"]), 0
+        )
+        self.assertEqual(len(self.client.get(reverse("kits")).context["kits"]), 1)
+
+    def test_exact_name_beats_matches_in_component_numbers(self):
+        target = Kit.objects.create(title="Измерения 1", lab=self.lab)
+        target.items.set([self.a, self.c])
+        page = self.client.get(reverse("kits"), {"q": "измерения 1"}).context["kits"]
+        self.assertEqual(list(page), [target, self.preset])

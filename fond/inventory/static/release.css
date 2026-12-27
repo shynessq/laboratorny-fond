@@ -9,11 +9,11 @@
 .asset-pick {margin-top:16px;font-size:.88rem}
 .starter,.kit-guide {background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .cover-link {display:block;text-decoration:none;overflow:hidden}
-.starter-copy,.kit-guide .guide-copy {padding:21px}
-.starter-copy h2,.kit-guide h2 {font:400 1.65rem/1.16 var(--serif);letter-spacing:-.042em;color:var(--ink)}
+.starter-copy {padding:21px}
+.starter-copy h2 {font:400 1.65rem/1.16 var(--serif);letter-spacing:-.042em;color:var(--ink)}
 .starter-copy h2 {display:flex;gap:8px;align-items:center;justify-content:space-between}
 .starter-copy .icon {width:20px;height:20px}
-.starter-copy p,.kit-guide p {font-size:.875rem;line-height:1.55;margin-top:10px}
+.starter-copy p {font-size:.875rem;line-height:1.55;margin-top:10px}
 .cover-link:hover h2,.picked>a:hover,.kit-part:hover,.case-line a:hover {color:var(--accent)}
 .picked,.kit-part {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line)}
 .picked>a,.kit-part {font-size:.91rem;color:var(--ink);font-weight:530;text-decoration:none;overflow-wrap:anywhere}
@@ -25,7 +25,7 @@
 .chosen-list .section-title button {color:var(--muted);font-size:.8rem}
 .picked-items {max-height:46vh;overflow:auto;overscroll-behavior:contain}
 .picked {padding:10px 0}
-.picked button {width:44px;justify-content:center;margin-right:-5px}
+.picked button {width:44px;justify-content:center}
 .chosen-list .primary {margin-top:14px}
 .other-kits {display:block;text-align:center;padding:14px 4px 5px;font-size:.85rem;text-decoration:none}
 .other-kits:hover {text-decoration:underline}
@@ -61,26 +61,6 @@
   .collection .inventory-row .room small {display:none}
   .collection .inventory-head {font-size:.75rem}
 }
-.kit-guide p {margin:9px 0 0}
-.kit-guide .back {margin:12px 0 0;font-size:.9rem;color:var(--accent)}
-.presets .kit-search {margin:0;padding:0 0 20px;border-bottom:2px solid var(--ink);flex-wrap:nowrap}
-.kit-search .search {min-width:0}
-.kit-pages {display:flex;align-items:center;justify-content:center;gap:16px;margin-top:20px;font-size:.88rem}
-.presets section {padding:22px 0 26px;border-bottom:1px solid var(--edge)}
-.presets header {font-size:.82rem;color:var(--muted);display:flex;gap:10px;align-items:center}
-.presets h2 {font:400 clamp(1.7rem,2.4vw,2.2rem)/1.2 var(--serif);margin:7px 0 16px;letter-spacing:-.04em;overflow-wrap:anywhere}
-.kit-part {justify-content:start;padding:13px 0;gap:15px}
-.kit-part code {flex:none;color:var(--muted);font-size:.82rem}
-.kit-part .icon {margin-left:auto}
-.presets section form,.presets .button {margin-top:12px}
-.kit-editor {max-width:740px;margin:auto}
-.kit-editor .section-title {margin:28px 0 8px}
-.kit-editor p {margin-bottom:20px}
-.kit-editor .check code {margin-left:auto;white-space:nowrap;color:var(--muted)}
-.kit-editor .primary {margin-top:14px}
-.lab-choice:disabled {opacity:.55}
-.lab-choice .check+.check {border-top:1px solid var(--line)}
-.lab-choice .check input,.handover .check input {flex:none}
 .checkout aside .section-title {margin-bottom:16px}
 .checkout .button {padding-inline:12px}
 .pickup {padding-top:15px;border-top:1px solid var(--line);font-size:.9rem}
@@ -120,7 +100,7 @@
 @media(max-width:960px) {
   .collection,.kit-library {display:flex;flex-direction:column;gap:18px}
   [data-tray],.collection>.register-list,.presets,.kit-guide {width:100%;position:static}
-  .starter-copy p,.chosen-list,.kit-library .kit-guide {display:none}
+  .starter-copy p,.chosen-list {display:none}
   .starter {border:none;background:none;border-radius:0}
   .cover-link {display:flex;align-items:center;gap:14px;padding:0 10px 0 0;border-radius:9px;background:var(--paper);border:1px solid var(--line)}
   .starter-copy {padding:0;flex:1}
@@ -152,10 +132,6 @@
   .device .inventory-row .badge {font-size:.69rem}
   .device .room {align-self:center}
   .mobile-selection {font-size:.83rem;padding-inline:12px}
-  .kit-library .presets section {padding:19px 0 24px}
-  .kit-part {gap:9px;font-size:.85rem;flex-wrap:wrap}
-  .kit-part span:not(.badge) {flex:1}
-  .kit-library section button,.kit-library .button {width:100%}
   .checkout .sheet {padding:16px}
   .checkout .picked {padding:7px 0}
   .checkout aside .section-title {margin-bottom:10px}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% load fund_ui %}
+{% block title %}{{ kit.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'kits' %}{% querystring member=None part=None %}#kit-{{ kit.pk }}">{% icon 'arrow-left' %}Готовые комплекты</a>
+<header class="pagehead"><div><h1>{{ kit.title }}</h1><p>{{ kit.lab }}{% if window %} · {{ day|date:"j E" }} · {{ start_time }}–{{ end_time }} МСК{% endif %}</p></div>
+{% include 'kit-action.html' %}</header>
+<form class="filters" method="get">
+{% for name,value in request.GET.items %}{% if name != 'member' and name != 'part' %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
+<label class="search">{% icon 'search' %}<input name="member" type="search" aria-label="Поиск по составу" maxlength="160" value="{{ member }}" placeholder="Поиск по составу"></label><button>Найти</button>
+</form>
+{% if time_error %}<p class="notice error">{{ time_error }}</p>{% endif %}
+<div class="list-caption"><h2>Приборы <span>{{ members.paginator.count }}</span></h2>{% if member %}<a href="{% querystring member=None part=None %}">Сбросить поиск</a>{% endif %}</div>
+{% for a in members %}{% include 'kit-line.html' %}{% empty %}<p class="empty">Ничего не найдено</p>{% endfor %}
+{% if members.has_other_pages %}<nav class="kit-pages">
+{% if members.has_previous %}<a class="button" href="{% querystring part=members.previous_page_number %}">Назад</a>{% endif %}{{ members.number }} из {{ members.paginator.num_pages }}
+{% if members.has_next %}<a class="button" href="{% querystring part=members.next_page_number %}">Дальше</a>{% endif %}</nav>{% endif %}
+{% endblock %}

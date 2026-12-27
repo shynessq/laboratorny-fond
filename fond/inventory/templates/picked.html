@@ -1,6 +1,7 @@
 {% load fund_ui %}
 <div class="picked">
-  <a href="{% url 'asset' item.pk %}">{{ item.title }}<small>{{ item.model }} · {{ item.code }}</small></a>
+  <a href="{% url 'asset' item.pk %}">{{ item.title }}<small>{{ item.model }} · {{ item.code }}</small>{% if checkout and item.block_reason %}<small class="block-reason">{{ item.block_reason }}</small>{% endif %}</a>
+  {% if checkout %}<a class="swap" href="{% url 'swap' item.pk %}{{ period_query }}" data-keep-draft aria-label="Заменить {{ item.code }}">Заменить</a>{% endif %}
   <form data-edit method="post" action="{% url 'selection' %}">{% csrf_token %}
   <input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="asset" value="{{ item.pk }}">
   {% if checkout %}<input type="hidden" name="next" value="checkout">{% endif %}
