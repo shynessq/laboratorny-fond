@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load fund_ui %}
+{% block title %}Лист ожидания{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'bookings' %}">{% icon 'arrow-left' %}Мои заявки</a>
+<header class="pagehead">
+  <div><h1>Лист ожидания</h1><p>Когда время освободится, здесь можно будет подать заявку. Подписка не резервирует прибор.</p></div>
+  <a class="button" href="{% url 'calendar' %}">{% icon 'calendar-days' %}Календарь</a>
+</header>
+<section class="waiting" aria-label="Подписки" data-watch-list>{% include 'watch-rows.html' %}</section>
+<div class="waiting-meta"><small>Время московское. Завершившиеся интервалы скрываются.</small>
+<button type="button" class="plain sync-state" data-sync hidden>{% icon 'refresh-cw' %}<span>Обновляем</span></button></div>
+{% endblock %}

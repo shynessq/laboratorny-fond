@@ -32,8 +32,9 @@ from .domain import (
 from .finder import PAGE_ITEMS, STATUSES, by_lab, find_assets, with_status
 from .forms import AssetForm, BookingForm, LabForm, SignIn, SignUp, TicketForm
 from .kit_views import tray
+from .live import movable
 from .models import Asset, Member, Reply, Work
-from .planner import planner
+from .waiting import fulfilled
 
 
 def entry(request, register=False):
@@ -154,6 +155,7 @@ def render_asset(request, asset, form=None, work_error=None):
             "display_status": current_status(asset, now),
             "form": form,
             "cal": schedule,
+            "now": now,
             "slots": slots,
             "blocked": blocked,
             "show_request": not request.user.employee
@@ -164,11 +166,6 @@ def render_asset(request, asset, form=None, work_error=None):
             "nav": "catalog",
         },
     )
-
-
-@login_required
-def calendar(request):
-    return render(request, "calendar.html", planner(request.user, request.GET))
 
 
 @login_required
@@ -199,6 +196,7 @@ def asset_detail(request, pk):
                     b = form.save(commit=False)
                     b.user, b.asset = request.user, asset
                     b.save()
+                    fulfilled(request.user, [asset], b.start, b.end)
                     log(request.user, asset, "Заявка отправлена", b)
                     messages.success(
                         request, "Заявка отправлена сотруднику лаборатории."
@@ -347,6 +345,7 @@ def booking_detail(request, pk):
         "booking.html",
         {
             "b": b,
+            "can_move": movable(b, request.user),
             "lines": lines,
             **(tray(request.user) if b.bundle_name else {}),
             "events": b.events.select_related("author"),

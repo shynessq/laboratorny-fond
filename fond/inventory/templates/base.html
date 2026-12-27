@@ -8,6 +8,10 @@
 <link rel="stylesheet" href="{% static 'release.css' %}">
 {% if nav == 'catalog' %}<link rel="stylesheet" href="{% static 'signature.css' %}"><link rel="stylesheet" href="{% static 'library.css' %}">{% endif %}
 <script defer src="{% static 'release.js' %}"></script>
+{% if user.is_authenticated %}
+<link rel="stylesheet" href="{% static 'waiting.css' %}">
+<script defer src="{% static 'updates.js' %}"></script>
+{% endif %}
 {% block extra_head %}{% endblock %}
 </head><body>
 <a class="skip" href="#content">К содержимому</a>
@@ -17,7 +21,7 @@
   <nav class="sections" aria-label="Разделы">
     <a href="{% url 'catalog' %}" {% if nav == 'catalog' %}aria-current="page"{% endif %}>{% icon 'boxes' %}<span>Каталог</span></a>
     <a href="{% url 'calendar' %}" {% if nav == 'calendar' %}aria-current="page"{% endif %}>{% icon 'calendar-days' %}<span>Календарь</span></a>
-    <a href="{% url 'bookings' %}" {% if nav == 'bookings' %}aria-current="page"{% endif %}>{% icon 'clipboard-list' %}<span>Заявки</span></a>
+    <a href="{% url 'bookings' %}" {% if nav == 'bookings' %}aria-current="page"{% endif %}>{% icon 'clipboard-list' %}<span>Заявки</span>{% if not user.employee %}<span class="watch-dot" data-ready-count hidden></span>{% endif %}</a>
     <a href="{% url 'labs' %}" {% if nav == 'labs' or nav == 'maintenance' or nav == 'team' %}aria-current="page"{% endif %}>{% icon 'building-2' %}<span>Лаборатории</span></a>
   </nav>
   {% endif %}
@@ -28,7 +32,8 @@
       <summary aria-label="Меню профиля"><span class="avatar">{{ user.name|first }}</span><span class="account-name">{{ user.name }}<small>{{ user.get_role_display }}</small></span>{% icon 'chevron-down' %}</summary>
       <div class="popup profile">
         <strong>{{ user.name }}</strong><small>{{ user.get_role_display }}</small>
-        {% if not user.employee %}<a href="{% url 'checkout' %}">{% icon 'layers' %}Комплекты</a>{% endif %}
+        {% if not user.employee %}<a href="{% url 'checkout' %}">{% icon 'layers' %}Комплекты</a>
+        <a href="{% url 'waiting' %}">{% icon 'bell' %}Лист ожидания <span data-ready-count hidden></span></a>{% endif %}
         <a href="{% url 'tickets' %}" {% if nav == 'tickets' %}aria-current="page"{% endif %}>{% icon 'messages-square' %}Обращения</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">{% icon 'log-out' %}Выйти</button></form>
       </div>
@@ -36,7 +41,13 @@
     {% endif %}
   </div>
 </div></header>
-{% if user.is_authenticated %}<main id="content" class="workspace">
+{% if user.is_authenticated %}<main id="content" class="workspace" data-updates="{% url 'updates' %}" data-owner="{{ user.pk }}">
+{% if not user.employee %}
+<aside class="watch-toast" data-watch-toast hidden aria-live="polite">
+  {% icon 'bell' %}<a href="{% url 'waiting' %}"><strong>Время освободилось</strong><small></small></a>
+  <button type="button" class="plain" aria-label="Скрыть уведомление">{% icon 'x' %}</button>
+</aside>
+{% endif %}
 {% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
 {% block content %}{% endblock %}</main>{% else %}{% block guest %}{% endblock %}{% endif %}
 </body></html>

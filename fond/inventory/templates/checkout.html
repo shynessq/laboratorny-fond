@@ -22,6 +22,7 @@
       <p class="no-match">Общего времени на эту дату нет.
       {% if cal.next_open %}<a data-keep-draft href="?date={{ cal.next_open|date:'Y-m-d' }}#schedule">Выбрать {{ cal.next_open|date:'j E' }}</a>{% else %}Измените дату или состав.{% endif %}</p>
     {% endfor %}</div>
+    {% if cal.day >= cal.today %}<a class="wait-link" data-watch-set href="{% url 'calendar' %}?date={{ cal.day|date:'Y-m-d' }}&amp;watch_set={{ revision }}">{% icon 'bell' %}Следить за доступностью комплекта</a>{% endif %}
     <details class="inspect-times" {% if not slots %}open{% endif %}><summary>Время по каждому прибору</summary>
       {% for row in cal.rows %}<strong>{{ row.asset.title }} · {{ row.asset.code }}</strong>
       {% for s in row.slots %}<small>{{ s.times }} {{ s.label }}</small>{% endfor %}{% endfor %}

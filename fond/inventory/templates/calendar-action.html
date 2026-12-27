@@ -1,0 +1,24 @@
+{% load fund_ui %}
+<dialog class="period-dialog" id="calendar-action" aria-labelledby="period-title">
+  <header><h2 id="period-title">Заявка на прибор</h2>
+    <button class="icon-button" type="button" data-dismiss aria-label="Закрыть">{% icon 'x' %}</button>
+  </header>
+  <form method="post" action="{% url 'calendar-action' %}">
+    {% csrf_token %}
+    <div class="period-items"></div>
+    <p data-original hidden></p>
+    <div class="period-inputs">
+      <label>Получение<input name="start" type="datetime-local" required></label>
+      <label>Возврат до<input name="end" type="datetime-local" required></label>
+    </div>
+    <small>Время московское</small>
+    <p class="period-result" role="status" aria-live="polite"></p>
+    <label class="period-purpose">Для какой работы<textarea name="purpose" rows="2" maxlength="400" placeholder="Например, измерить напряжение"></textarea></label>
+    <p data-move-note hidden>После подтверждения прежнее время освободится. Новый интервал должен согласовать лаборант.</p>
+    <p data-watch-note hidden>Сообщим на сайте, когда освободится всё выбранное время. Заявку нужно будет отправить самостоятельно.</p>
+    <p class="errorlist" role="alert" hidden></p>
+    <button class="primary stretch" type="submit" disabled>Проверяем время</button>
+    <a class="period-more" hidden>Открыть заявку</a>
+    <a class="period-waiting" href="{% url 'waiting' %}" hidden>Перейти в лист ожидания</a>
+  </form>
+</dialog>

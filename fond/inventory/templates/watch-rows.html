@@ -1,0 +1,26 @@
+{% load fund_ui %}
+{% for w in watches %}
+<article class="watch-row" data-watch="{{ w.pk }}">
+  <div>
+    {% if w.ready %}<span class="badge good">Можно подать заявку</span>{% else %}<span class="badge neutral">Ждём освобождения</span>{% endif %}
+    <h2>{{ w.label }}</h2>
+    <p>{{ w.instruments.0.lab.room }} · {{ w.instruments.0.lab.title }}</p>
+    {% if w.instruments|length > 1 %}<details><summary>Состав · {{ w.instruments|length }}</summary>
+      {% for a in w.instruments %}<small>{{ a }}{% if a.code in w.blocked %} · недоступен{% endif %}</small>{% endfor %}
+    </details>{% endif %}
+  </div>
+  <div class="watch-time">{{ w.begins|date:"j E" }} · {{ w.begins|date:"H:i" }} – {% if w.begins|date:"Ymd" != w.end|date:"Ymd" %}{{ w.end|date:"j E" }} · {% endif %}{{ w.end|date:"H:i" }}
+    {% if w.begins > w.start %}<small>Оставшееся время</small>{% endif %}
+  </div>
+  <div class="watch-controls">
+    <a class="button{% if w.ready %} primary{% endif %}" href="{% url 'calendar' %}?date={{ w.begins|date:'Y-m-d' }}&amp;watch={{ w.pk }}">{% if w.ready %}К заявке{% else %}Проверить время{% endif %}{% icon 'arrow-right' %}</a>
+    <form method="post" action="{% url 'unwatch' w.pk %}">{% csrf_token %}<button class="plain" aria-label="Убрать из листа ожидания {{ w.label }}">Убрать</button></form>
+  </div>
+</article>
+{% empty %}
+  <div class="watch-empty">
+    <h2>Пока нет подписок</h2>
+    <p>В календаре нажмите на занятое время и выберите «Сообщить, когда освободится». Здесь можно следить и за целым комплектом.</p>
+    <a href="{% url 'calendar' %}">Найти прибор {% icon 'arrow-right' %}</a>
+  </div>
+{% endfor %}

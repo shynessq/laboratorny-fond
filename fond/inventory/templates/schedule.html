@@ -1,0 +1,74 @@
+{% load fund_ui %}
+  <section class="schedule" id="schedule" aria-label="Расписание">
+    <header class="period">
+      <div class="range">
+        <h2 class="week-view">{% if cal.days.0.year != cal.days.6.year %}{{ cal.days.0|date:"j E Y" }}{% elif cal.days.0.month != cal.days.6.month %}{{ cal.days.0|date:"j E" }}{% else %}{{ cal.days.0|date:"j" }}{% endif %} – {{ cal.days.6|date:"j E Y" }}</h2>
+        <h2 class="day-view">{{ cal.day|date:"j E" }}<span>, {{ cal.day|date:"D"|lower }}</span></h2>
+        <span class="tz" title="Московское время">МСК</span>
+      </div>
+      <div class="period-actions">
+        <span class="week-view free-key">{% icon 'check' %} Свободно весь день</span>
+      <div class="stepper">
+        <a class="icon-button week-view" aria-label="Предыдущая неделя" href="{% querystring date=cal.prev_week|date:'Y-m-d' %}">{% icon 'chevron-left' %}</a>
+        <a class="icon-button day-view" aria-label="Предыдущий день" href="{% querystring date=cal.prev_day|date:'Y-m-d' %}">{% icon 'chevron-left' %}</a>
+        <a class="button" href="{% querystring date=cal.today|date:'Y-m-d' %}">Сегодня</a>
+        <a class="icon-button week-view" aria-label="Следующая неделя" href="{% querystring date=cal.next_week|date:'Y-m-d' %}">{% icon 'chevron-right' %}</a>
+        <a class="icon-button day-view" aria-label="Следующий день" href="{% querystring date=cal.next_day|date:'Y-m-d' %}">{% icon 'chevron-right' %}</a>
+      </div>
+      </div>
+    </header>
+    {% if page.has_other_pages or filtered %}
+    <div class="matches">
+      <span>{% if page.has_other_pages %}{{ page.start_index }}–{{ page.end_index }} из {{ page.paginator.count }}{% else %}Приборов · {{ page.paginator.count }}{% endif %}{% if window %}<span class="week-view"> · {{ cal.day|date:"j E" }}, {{ duration_start }}–{{ duration_end }}</span>{% endif %}</span>
+      {% if filtered %}<a href="{% querystring lab=None asset=None q=None from=None to=None page=None %}">Сбросить фильтры</a>{% endif %}
+    </div>
+    {% endif %}
+    {{ current|json_script:"day-data" }}
+    <div class="day-view"><div id="day-board" hidden></div></div>
+    {% if cal.rows %}
+    <table class="week-table week-view">
+      <thead><tr><th scope="col">Прибор</th>
+      {% for d in cal.days %}<th scope="col" {% if d == cal.day %}class="chosen"{% endif %}>
+        <a href="{% querystring date=d|date:'Y-m-d' view='day' %}" aria-label="Расписание на {{ d|date:'j E' }}">{{ d|date:"D" }} <b>{{ d|date:"j" }}</b></a>
+      </th>{% endfor %}</tr></thead>
+      <tbody>{% for row in cal.rows %}
+      <tr><th scope="row">{% include 'planner-instrument.html' with a=row.asset %}</th>
+      {% if row.service_week %}
+        <td colspan="7"><a class="service-week" href="{% url 'asset' row.asset.pk %}#schedule">{{ row.slots.0.label }} {% icon 'arrow-right' %}</a></td>
+      {% else %}
+        {% for cell in row.cells %}<td>{% include 'planner-cell.html' with a=row.asset %}</td>{% endfor %}
+      {% endif %}</tr>
+      {% endfor %}</tbody>
+    </table>
+    <div class="day-view day-list">
+      {% for row in cal.rows %}<article>
+        {% include 'planner-instrument.html' with a=row.asset %}
+        {% include 'planner-cell.html' with a=row.asset cell=row.cells.0 %}
+      </article>{% endfor %}
+    </div>
+    {% for row in cal.rows %}{% for cell in row.details %}
+      <dialog class="day-detail" id="times-{{ row.asset.pk }}-{{ cell.index }}" aria-labelledby="title-{{ row.asset.pk }}-{{ cell.index }}">
+        <header><div><h2 id="title-{{ row.asset.pk }}-{{ cell.index }}">{{ row.asset.title }} {{ row.asset.model }}</h2>
+        <small>{{ row.asset.code }} · {{ row.asset.lab.room }}</small></div>
+        <form method="dialog"><button aria-label="Закрыть" class="icon-button" autofocus>{% icon 'x' %}</button></form></header>
+        <h3>{{ cell.date|date:"j E Y" }} <span class="tz">МСК</span></h3>
+        <div class="slot-list">{% for slot in cell.slots %}{% include 'slot.html' with a=row.asset %}{% endfor %}</div>
+        <a class="open-asset" href="{% url 'asset' row.asset.pk %}?date={{ cell.date|date:'Y-m-d' }}#schedule">Открыть карточку прибора {% icon 'arrow-right' %}</a>
+      </dialog>
+    {% endfor %}{% endfor %}
+    {% if page.has_other_pages %}
+    <nav class="pagination" aria-label="Страницы приборов">
+      {% if page.has_previous %}<a aria-label="Предыдущие приборы" href="{% querystring page=page.previous_page_number %}#schedule">{% icon 'chevron-left' %}</a>{% endif %}
+      {% for n in page_numbers %}{% if n == page.paginator.ELLIPSIS %}<span>{{ n }}</span>{% else %}<a {% if n == page.number %}aria-current="page"{% endif %} href="{% querystring page=n %}#schedule">{{ n }}</a>{% endif %}{% endfor %}
+      {% if page.has_next %}<a aria-label="Следующие приборы" href="{% querystring page=page.next_page_number %}#schedule">{% icon 'chevron-right' %}</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="empty">
+      {% if window_error %}Проверьте выбранное время.
+      {% elif window %}На это время свободных приборов не найдено. <a href="{% querystring from=None to=None page=None %}">Показать всё расписание</a>
+      {% elif term %}По запросу «{{ term }}» ничего не найдено. Попробуйте другую модель или номер.
+      {% else %}Здесь пока нет приборов.{% endif %}
+    </div>
+    {% endif %}
+  </section>

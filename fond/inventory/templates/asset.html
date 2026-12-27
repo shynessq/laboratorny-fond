@@ -8,6 +8,7 @@
 <section class="sheet availability" id="schedule"><header class="section-title"><h2>Доступное время</h2><span class="tz">МСК</span></header>
 {% include 'instrument-days.html' %}
 <div class="slot-list">{% for slot in slots %}{% include 'slot.html' with a=item inline=True %}{% endfor %}</div>
+{% if not user.employee and blocked and cal.day >= cal.today %}<a class="wait-link" href="{% url 'calendar' %}?date={{ cal.day|date:'Y-m-d' }}&amp;watch_asset={{ item.pk }}">{% icon 'bell' %}Сообщить, когда освободится</a>{% endif %}
 {% if not user.employee and blocked %}<p class="empty">{{ blocked }}. Выберите другую дату или <a href="{% url 'catalog' %}?status=Доступен">другой прибор</a>.</p>{% endif %}
 {% if show_request %}
 <form method="post" action="?date={{ cal.day|date:'Y-m-d' }}#request" id="request" data-server-time="{% now 'U' %}" data-draft-key="fund.draft.{{ user.pk }}.{{ item.pk }}">{% csrf_token %}

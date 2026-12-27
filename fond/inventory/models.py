@@ -214,3 +214,26 @@ class Reply(models.Model):
 
     class Meta:
         ordering = ["at", "pk"]
+
+
+class Watch(models.Model):
+    """A student's request for a notification. Never a hold on inventory."""
+
+    user = models.ForeignKey(Member, on_delete=models.CASCADE, related_name="watches")
+    items = models.ManyToManyField(Asset)
+    item_key = models.TextField()
+    start = models.DateTimeField()
+    end = models.DateTimeField(db_index=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["start", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(end__gt=models.F("start")),
+                name="watch_positive_period",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "item_key", "start", "end"], name="watch_unique_window"
+            ),
+        ]

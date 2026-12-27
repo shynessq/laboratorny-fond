@@ -10,6 +10,7 @@ from django.utils import timezone
 from .availability import DAY, free_period, midnight, timetable, unavailable
 from .domain import assets_for, log
 from .models import Booking, Selection, Work
+from .waiting import fulfilled
 
 
 def common_periods(columns):
@@ -120,6 +121,13 @@ def submit_selection(user, revision, data):
     if not draft or not draft.items.exists():
         raise ValidationError("Состав изменился. Проверьте приборы и время ещё раз.")
     items = list(assets_for(user).filter(selection=draft).order_by("code"))
+    primary = book_items(user, items, data, revision, draft.title or "Свой комплект")
+    draft.delete()
+    return primary
+
+
+@transaction.atomic
+def book_items(user, items, data, revision, title):
     check_lab(items)
     for asset in items:
         reason = unavailable(asset, data["start"], data["end"])
@@ -132,13 +140,11 @@ def submit_selection(user, revision, data):
             asset=asset,
             parent=primary,
             request_key=None if primary else revision,
-            bundle_name=(draft.title or "Свой комплект")
-            if len(items) > 1 and not primary
-            else "",
+            bundle_name=title if len(items) > 1 and not primary else "",
             **data,
         )
         log(user, asset, "Заявка отправлена", line)
         if primary is None:
             primary = line
-    draft.delete()
+    fulfilled(user, items, data["start"], data["end"])
     return primary

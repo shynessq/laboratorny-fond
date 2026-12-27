@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import kit_views as kits
+from . import live
 from . import views as v
 
 urlpatterns = [
@@ -8,7 +9,12 @@ urlpatterns = [
     path("login/", v.entry, name="login"),
     path("register/", v.entry, {"register": True}, name="register"),
     path("logout/", v.signout, name="logout"),
-    path("calendar/", v.calendar, name="calendar"),
+    path("calendar/", live.calendar, name="calendar"),
+    path("calendar/action/", live.calendar_action, name="calendar-action"),
+    path("calendar/compare/", live.compare, name="compare"),
+    path("updates/", live.updates, name="updates"),
+    path("waiting/", live.waiting, name="waiting"),
+    path("waiting/<int:pk>/leave/", live.unwatch, name="unwatch"),
     path("kits/", kits.kits, name="kits"),
     path("kits/picker/", kits.picker, name="kit-picker"),
     path("kits/<int:pk>/", kits.contents, name="kit-contents"),

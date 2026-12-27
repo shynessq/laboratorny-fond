@@ -1,0 +1,43 @@
+.sections a:has([data-ready-count]) {position:relative}
+[data-ready-count] {display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 4px;background:var(--action);color:var(--on-action)!important;border-radius:20px;font:550 .69rem var(--sans)}
+.watch-dot {position:absolute;top:-3px;right:0}
+.wait-tab,.wait-link,.slot-watch,.calendar-wait,.waiting-meta,.watch-controls,.watch-toast {display:flex;gap:8px;align-items:center}
+.wait-tab,.wait-link,.calendar-wait,.slot-watch {text-decoration:none;font-size:.86rem;color:var(--accent)}
+.wait-link {margin-top:12px;min-height:40px}
+.wait-link:hover,.slot-watch:hover,.calendar-wait:hover,.watch-toast a:hover strong {text-decoration:underline}
+.wait-link .icon,.slot-watch .icon,.wait-tab .icon {width:16px}
+.slot-watch {margin-left:auto;font-size:.78rem;gap:5px}
+.tabs a.wait-tab {color:var(--accent)}
+.move-link {margin-top:16px}
+.waiting {border:1px solid var(--line);border-radius:var(--panel-radius);background:var(--paper);box-shadow:var(--elevation)}
+.watch-empty {padding:clamp(20px,4vw,48px)}
+.watch-empty h2 {font:400 1.65rem var(--serif)}
+.watch-empty p {max-width:510px;margin:12px 0 18px;font-size:.93rem}
+.watch-empty a {font-size:.9rem}
+.watch-row {padding:22px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(168px,1fr) auto;align-items:center;gap:16px;overflow-wrap:anywhere}
+.watch-row+.watch-row {border-top:1px solid var(--line)}
+.watch-row h2 {margin-top:10px;font-size:1.04rem;letter-spacing:-.02em}
+.watch-row p,.watch-row details {font-size:.84rem;margin-top:5px}
+.watch-row details summary {color:var(--accent)}
+.watch-row details small {margin-top:4px}
+.watch-controls button {font-size:.82rem;color:var(--muted)}
+.watch-time {font-variant-numeric:tabular-nums;font-size:.92rem}
+.waiting-meta {justify-content:space-between;margin-top:8px;flex-wrap:wrap}
+.sync-state,.sync-state:hover {color:var(--muted);gap:6px;padding:0;font:450 .77rem var(--sans);min-height:34px;background:transparent}
+.sync-state .icon {width:14px;height:14px}
+.sync-state.offline {color:var(--bad)}
+.watch-toast {position:fixed;z-index:11;right:var(--gutter);top:calc(var(--mast-height) + 12px);max-width:min(390px,calc(100vw - 2 * var(--gutter)));border:1px solid var(--line);border-radius:18px;background:var(--paper);padding:10px 6px 10px 16px;box-shadow:0 8px 36px #16112426}
+.watch-toast a {min-width:0;font-size:.92rem;text-decoration:none;padding:3px 6px;overflow-wrap:anywhere}
+.watch-toast small {margin-top:2px}
+.watch-toast button {min-width:42px;justify-content:center}
+@media(max-width:900px){
+  .watch-row {grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  .watch-controls {grid-column:2;grid-row:1/3}
+}
+@media(max-width:680px){
+  .watch-row {display:flex;flex-direction:column;align-items:stretch;padding:18px}
+  .watch-controls {justify-content:space-between}
+  .watch-dot {right:4px;top:0}
+  .watch-toast {top:12px}
+  .slot-watch {font-size:.72rem}
+}

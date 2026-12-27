@@ -25,20 +25,20 @@
     }
   });
 
-  document.querySelectorAll("[data-times]").forEach(link => {
-    const dialog = document.getElementById(link.dataset.times);
-    if (!dialog || !dialog.showModal) return;
-    link.addEventListener("click", event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      dialog.showModal();
-    });
-  });
-  document.querySelectorAll(".day-detail").forEach(dialog => {
-    dialog.addEventListener("click", event => {
+  document.addEventListener("click", event => {
+    const link = event.target.closest("[data-times]");
+    if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      const dialog = document.getElementById(link.dataset.times);
+      if (dialog?.showModal) {
+        event.preventDefault();
+        dialog.showModal();
+      }
+    }
+    const dialog = event.target.closest("dialog[open]");
+    if (dialog && event.target === dialog) {
       const r = dialog.getBoundingClientRect();
-      if (event.target === dialog && (event.clientX < r.left || event.clientX > r.right ||
-          event.clientY < r.top || event.clientY > r.bottom)) dialog.close();
-    });
+      if (event.clientX < r.left || event.clientX > r.right ||
+          event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+    }
   });
 })();
