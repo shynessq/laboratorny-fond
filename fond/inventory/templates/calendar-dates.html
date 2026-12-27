@@ -1,0 +1,42 @@
+{% load fund_ui %}
+<aside id="date-panel" aria-label="Выбор дня" data-caption="{{ cal.day|date:'l, j E'|capfirst }}" data-short="{{ cal.day|date:'j E' }}">
+  <div class="date-card">
+    <div class="date-controls">
+      <span class="month-name">{{ cal.day|date:"F Y"|capfirst }}</span>
+      <button type="button" class="month-open plain" aria-controls="month-days" aria-expanded="false">{{ cal.day|date:"F Y"|capfirst }} {% icon 'chevron-down' %}</button>
+      <div class="month-controls">
+        <a class="jump-today" data-pick href="{% querystring date=cal.today|date:'Y-m-d' page=None %}">Сегодня</a>
+        <a class="icon-button by-month" data-pick="month" href="{% querystring date=panel.prev|date:'Y-m-d' page=None %}" aria-label="Предыдущий месяц">{% icon 'chevron-left' %}</a>
+        <a class="icon-button by-month" data-pick="month" href="{% querystring date=panel.next|date:'Y-m-d' page=None %}" aria-label="Следующий месяц">{% icon 'chevron-right' %}</a>
+        <a class="icon-button by-week" data-pick href="{% querystring date=cal.prev_week|date:'Y-m-d' page=None %}" aria-label="Предыдущая неделя">{% icon 'chevron-left' %}</a>
+        <a class="icon-button by-week" data-pick href="{% querystring date=cal.next_week|date:'Y-m-d' page=None %}" aria-label="Следующая неделя">{% icon 'chevron-right' %}</a>
+      </div>
+    </div>
+    <div id="month-days">
+      <div class="date-weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+      {% for week in panel.weeks %}
+        <div class="date-week{% if cal.day in week %} current-week{% endif %}">
+          {% for d in week %}
+          <a data-pick data-day="{{ d|date:'Y-m-d' }}" href="{% querystring date=d|date:'Y-m-d' page=None %}"
+             aria-label="{{ d|date:'l, j E Y' }}{% if d == cal.today %}, сегодня{% endif %}{% if d in panel.markers %}, есть заявки{% endif %}"
+             {% if d == cal.day %}aria-current="date"{% endif %}
+             class="date-cell{% if d.month != cal.day.month %} neighboring{% endif %}{% if d < cal.today %} elapsed{% endif %}{% if d == cal.today %} is-today{% endif %}{% if d in panel.markers %} has-event{% endif %}"><span>{{ d.day }}</span></a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="date-footer">
+      <a data-pick href="{% querystring date=cal.today|date:'Y-m-d' page=None %}">Сегодня</a>
+      {% if panel.markers %}<span><i></i>{% if user.employee %}Заявки{% else %}Мои заявки{% endif %}</span>{% endif %}
+    </div>
+  </div>
+  {% if panel.agenda %}
+    <details class="day-agenda">
+      <summary>{% if user.employee %}Заявки{% else %}Мои заявки{% endif %} на {{ cal.day|date:'j E' }} · {{ panel.count }} {% icon 'chevron-down' %}</summary>
+      {% for entry in panel.agenda %}
+      <a href="{% url 'booking' entry.booking.pk %}"><strong>{{ entry.start }}–{{ entry.end }}</strong><span>{{ entry.booking.summary }}</span><small>{{ entry.booking.label }} · {{ entry.booking.number }}</small></a>
+      {% endfor %}
+      {% if panel.more %}<a href="{% url 'bookings' %}">Все заявки</a>{% endif %}
+    </details>
+  {% endif %}
+</aside>

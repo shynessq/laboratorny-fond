@@ -8,7 +8,98 @@
   const submit = find('[type="submit"]');
   const result = find(".period-result");
   const error = find(".errorlist");
+  const quick = find(".quick-time");
+  const confirm = find(".period-confirm");
+  const back = find(".quick-back");
   let draft, action, serial = 0, submitting = false, timer;
+  let length = 60;
+  const allHours = find("[data-all-hours]");
+  let wholeDay = false;
+
+  function choose(startAt, endAt) {
+    quick.hidden = true;
+    confirm.hidden = false;
+    start.value = draft.at(startAt);
+    end.value = draft.at(endAt);
+    draft.immediate = startAt === draft.earliest();
+    dialog.scrollTop = 0;
+    check();
+  }
+
+  function showTimes() {
+    clearTimeout(timer);
+    ++serial;
+    action = "";
+    submit.disabled = true;
+    purpose.required = false;
+    quick.hidden = false;
+    confirm.hidden = true;
+    find("#period-title").textContent = draft.caption;
+    const min = draft.earliest();
+    const free = draft.available();
+    const grid = find(".quick-slots");
+    const focus = document.activeElement?.dataset.minute;
+    const starts = new Set();
+    const extended = wholeDay || min >= 1200;
+    const first = extended ? 0 : 480;
+    const last = extended ? 1440 : 1200;
+    allHours.hidden = min >= 1200;
+    allHours.textContent = extended ? "Только 08:00–20:00" : "Все часы";
+    allHours.setAttribute("aria-pressed",extended);
+    for (let a = first; a < last && a + length <= 1440; a += 30) {
+      if (a >= min) starts.add(a);
+    }
+    // Preserve narrow gaps, e.g. 10:15–11:15 for a one-hour request.
+    for (const slot of free) {
+      const a = Math.max(slot.a, first);
+      if (a + length <= slot.b && a < last && Math.ceil(a/30)*30 + length > slot.b) starts.add(a);
+    }
+    let busy = false;
+    grid.replaceChildren();
+    for (const a of [...starts].sort((a,b)=>a-b)) {
+      const open = free.some(slot=>slot.a<=a && a+length<=slot.b);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.minute = a;
+      button.textContent = draft.time(a);
+      button.className = open ? "pick-free" : "pick-busy";
+      const title = draft.time(a)+"–"+draft.time(a+length)+(open ? ", свободно" : ", лист ожидания");
+      button.setAttribute("aria-label", title);
+      button.title = title;
+      button.onclick = () => {
+        choose(a,a+length);
+        back.focus({preventScroll:true});
+      };
+      grid.append(button);
+      if (!open) busy = true;
+    }
+    for (const el of find(".quick-duration").children) el.setAttribute("aria-pressed", Number(el.dataset.duration) === length);
+    const legend = find(".quick-legend");
+    legend.hidden = !busy && starts.size>0;
+    legend.textContent = starts.size ? "Зачёркнутое время занято. Нажмите на него, чтобы открыть лист ожидания." :
+      "На сегодня готовых интервалов нет. Можно выбрать время вручную или указать другую дату.";
+    if (focus) grid.querySelector('[data-minute="'+focus+'"]')?.focus({preventScroll:true});
+  }
+  allHours.onclick = () => {
+    wholeDay = !wholeDay;
+    showTimes();
+  };
+  for (const el of find(".quick-duration").children) el.onclick = () => {
+    length = Number(el.dataset.duration);
+    showTimes();
+  };
+  find(".quick-manual").onclick = () => {
+    const min = Math.max(wholeDay ? 0 : 540, draft.earliest());
+    const slot = draft.available().find(p => p.b - Math.max(min,p.a) >= length);
+    const a = slot ? Math.max(min,slot.a) : min;
+    choose(a,a+length);
+    start.focus({preventScroll:true});
+  };
+  back.onclick = () => {
+    showTimes();
+    dialog.scrollTop = 0;
+    quick.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  };
 
   function setItems(items) {
     const box = find(".period-items");
@@ -17,7 +108,11 @@
       const row = document.createElement("div");
       const code = document.createElement("small");
       code.textContent = item.code + " · " + item.room;
-      row.append(item.name,code);
+      const name = document.createElement("a");
+      name.href = item.url + "?date=" + draft.start.slice(0,10) + "#schedule";
+      name.textContent = item.name;
+      name.title = "Открыть карточку прибора";
+      row.append(name,code);
       box.append(row);
     }
   }
@@ -109,9 +204,15 @@
     }
     for (const el of dialog.querySelectorAll(".period-waiting,.period-purpose,[data-watch-note],[data-move-note]")) el.hidden=true;
     purpose.required=false;
+    length = 60;
+    wholeDay = false;
+    back.hidden = !input.available;
+    quick.hidden = !input.available;
+    confirm.hidden = !!input.available;
+    if (input.available) showTimes();
     dialog.showModal();
     dialog.scrollTop = 0;
-    check();
+    if (!input.available) check();
   }
 
   find("[data-dismiss]").onclick=()=>dialog.close();
@@ -123,11 +224,11 @@
   });
   form.onsubmit = async e => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || !quick.hidden) return;
     if (!action) { check();return; }
     submitting=true;
     submit.disabled=true;
-    find("[data-dismiss]").disabled=true;
+    find("[data-dismiss]").disabled=back.disabled=true;
     start.readOnly=end.readOnly=purpose.readOnly=true;
     try {
       const data = await send(action);
@@ -135,13 +236,14 @@
     } catch (e) {
       submitting=false;
       start.readOnly=end.readOnly=purpose.readOnly=false;
-      find("[data-dismiss]").disabled=false;
+      find("[data-dismiss]").disabled=back.disabled=false;
       check();
       message(e.name==="Error" ? e.message : "Нет связи. Попробуйте ещё раз.");
     }
   };
   function refresh(now) {
     if (!dialog.open || submitting) return;
+    if (!quick.hidden) { showTimes(); return; }
     if (draft.immediate && start.value < now && end.value > now) {
       draft.start = start.value = now;
     }

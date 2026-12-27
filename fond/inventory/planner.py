@@ -118,6 +118,8 @@ def summarize(day, slots, window=None):
 
 def planner(user, params):
     day = selected_date(params.get("date"))
+    if not 1000 <= day.year <= 9998:
+        day = timezone.localdate()
     labs = list(labs_for(user).order_by("room", "pk"))
     lab = next((l for l in labs if str(l.pk) == params.get("lab")), None)
     assets = assets_for(user).order_by("lab__room", "code")

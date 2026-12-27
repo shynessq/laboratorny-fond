@@ -27,6 +27,7 @@ from .availability import (
     timetable,
 )
 from .bundles import book_items, check_lab, selection_for
+from .date_panel import date_panel
 from .domain import assets_for, bookings_for, log
 from .forms import BookingForm
 from .models import Booking, Event, Work
@@ -245,7 +246,13 @@ def calendar(request):
             initial = open_from_link(request, cal["day"])
         except ValidationError as error:
             messages.error(request, error.messages[0])
+    by_date = request.GET.get("view") not in ("hours", "week")
     ctx.update(
+        by_date=by_date,
+        fragment=partial,
+        panel=date_panel(request.user, cal["day"], ctx["selected_lab"])
+        if by_date
+        else None,
         now=clock(),
         day_view=request.GET.get("view") != "week",
         current={

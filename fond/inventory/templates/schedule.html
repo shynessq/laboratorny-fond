@@ -1,6 +1,7 @@
 {% load fund_ui %}
+  {% if fragment and by_date %}{% include 'calendar-dates.html' %}{% endif %}
   <section class="schedule" id="schedule" aria-label="Расписание">
-    <header class="period">
+    <header class="period"{% if by_date %} hidden{% endif %}>
       <div class="range">
         <h2 class="week-view">{% if cal.days.0.year != cal.days.6.year %}{{ cal.days.0|date:"j E Y" }}{% elif cal.days.0.month != cal.days.6.month %}{{ cal.days.0|date:"j E" }}{% else %}{{ cal.days.0|date:"j" }}{% endif %} – {{ cal.days.6|date:"j E Y" }}</h2>
         <h2 class="day-view">{{ cal.day|date:"j E" }}<span>, {{ cal.day|date:"D"|lower }}</span></h2>
@@ -26,7 +27,7 @@
     {{ current|json_script:"day-data" }}
     <div class="day-view"><div id="day-board" hidden></div></div>
     {% if cal.rows %}
-    <table class="week-table week-view">
+    {% if not by_date %}<table class="week-table week-view">
       <thead><tr><th scope="col">Прибор</th>
       {% for d in cal.days %}<th scope="col" {% if d == cal.day %}class="chosen"{% endif %}>
         <a href="{% querystring date=d|date:'Y-m-d' view='day' %}" aria-label="Расписание на {{ d|date:'j E' }}">{{ d|date:"D" }} <b>{{ d|date:"j" }}</b></a>
@@ -39,7 +40,7 @@
         {% for cell in row.cells %}<td>{% include 'planner-cell.html' with a=row.asset %}</td>{% endfor %}
       {% endif %}</tr>
       {% endfor %}</tbody>
-    </table>
+    </table>{% endif %}
     <div class="day-view day-list">
       {% for row in cal.rows %}<article>
         {% include 'planner-instrument.html' with a=row.asset %}

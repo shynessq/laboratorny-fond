@@ -7,18 +7,33 @@
     {% csrf_token %}
     <div class="period-items"></div>
     <p data-original hidden></p>
-    <div class="period-inputs">
-      <label>Получение<input name="start" type="datetime-local" required></label>
-      <label>Возврат до<input name="end" type="datetime-local" required></label>
+    <section class="quick-time" hidden>
+      <div class="quick-duration" role="group" aria-label="Длительность">
+        <button type="button" data-duration="30">30 мин</button>
+        <button type="button" data-duration="60">1 ч</button>
+        <button type="button" data-duration="90">1 ч 30 мин</button>
+        <button type="button" data-duration="120">2 ч</button>
+      </div>
+      <div class="quick-caption"><strong>Начало · МСК</strong><button class="plain" type="button" aria-pressed="false" data-all-hours>Все часы</button></div>
+      <div class="quick-slots" role="group" aria-label="Время начала"></div>
+      <p class="quick-legend" hidden>Зачёркнутое время занято. Нажмите на него, чтобы открыть лист ожидания.</p>
+      <button class="quick-manual button stretch" type="button">Указать другое время или дату</button>
+    </section>
+    <div class="period-confirm">
+      <button class="quick-back plain" type="button" hidden>{% icon 'chevron-left' %}К выбору времени</button>
+      <div class="period-inputs">
+        <label>Получение<input name="start" type="datetime-local" required></label>
+        <label>Возврат до<input name="end" type="datetime-local" required></label>
+      </div>
+      <small>Время московское</small>
+      <p class="period-result" role="status" aria-live="polite"></p>
+      <label class="period-purpose">Для какой работы<textarea name="purpose" rows="2" maxlength="400" placeholder="Например, измерить напряжение"></textarea></label>
+      <p data-move-note hidden>После подтверждения прежнее время освободится. Новый интервал должен согласовать лаборант.</p>
+      <p data-watch-note hidden>Сообщим на сайте, когда освободится всё выбранное время. Заявку нужно будет отправить самостоятельно.</p>
+      <p class="errorlist" role="alert" hidden></p>
+      <button class="primary stretch" type="submit" disabled>Проверяем время</button>
+      <a class="period-more" hidden>Открыть заявку</a>
+      <a class="period-waiting" href="{% url 'waiting' %}" hidden>Перейти в лист ожидания</a>
     </div>
-    <small>Время московское</small>
-    <p class="period-result" role="status" aria-live="polite"></p>
-    <label class="period-purpose">Для какой работы<textarea name="purpose" rows="2" maxlength="400" placeholder="Например, измерить напряжение"></textarea></label>
-    <p data-move-note hidden>После подтверждения прежнее время освободится. Новый интервал должен согласовать лаборант.</p>
-    <p data-watch-note hidden>Сообщим на сайте, когда освободится всё выбранное время. Заявку нужно будет отправить самостоятельно.</p>
-    <p class="errorlist" role="alert" hidden></p>
-    <button class="primary stretch" type="submit" disabled>Проверяем время</button>
-    <a class="period-more" hidden>Открыть заявку</a>
-    <a class="period-waiting" href="{% url 'waiting' %}" hidden>Перейти в лист ожидания</a>
   </form>
 </dialog>

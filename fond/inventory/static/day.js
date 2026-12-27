@@ -211,24 +211,67 @@
     else location.assign(item.url+"?date="+data.day+"#schedule");
   }
 
+  function compare(item,row) {
+    const box=node("input","compare-box");
+    box.type="checkbox";
+    box.setAttribute("aria-label","Сравнить "+item.name+" "+item.code);
+    box.checked=pins.has(item.id);
+    if (box.checked) row.classList.add("pinned");
+    box.onchange=()=>{
+      if (box.checked) pins.add(item.id);else pins.delete(item.id);
+      storePins();render();
+      const focus=getBoard().querySelector('[data-asset="'+item.id+'"] input');
+      if (focus) focus.focus({preventScroll:true});
+    };
+    return box;
+  }
+
+  function pending(item) {
+    const bookings=item.blocks.filter(b=>b.url && (b.move || b.type==="pending"));
+    if (bookings.length) {
+      const list=node("div","my-periods");
+      for (const b of bookings) {
+        const entry=node("a","",b.number+" · "+time(b.a)+"–"+time(b.b)+" · "+b.label);
+        entry.href=b.url;list.append(entry);
+        if (b.move) list.append(button("plain","Перенести",()=>dialog.open({items:[item],move:b.move,start:b.move.start,end:b.move.end})));
+      }
+      return list;
+    }
+  }
+
+  function reset() {
+    pins.clear();storePins();extra=[];render();
+  }
+
+  function pick(items) {
+    if (!dialog || earliest()===1440) return;
+    const preset=filteredPeriod();
+    if (preset) { select(items,...preset);return; }
+    const ids=items.map(item=>item.id);
+    const available=()=>{
+      const rows=new Map([...extra,...data.rows].map(item=>[item.id,item]));
+      const latest=ids.map(id=>rows.get(id)).filter(Boolean);
+      return latest.length===ids.length ? common(latest) : [];
+    };
+    const [a,b]=defaultPeriod(available());
+    dialog.open({
+      items, start:at(a), end:at(b), available, earliest, at, time,
+      caption:document.getElementById("date-panel").dataset.caption,
+    });
+  }
+
+  const dates=window.calendarDates;
+  const listView=dates?.init({
+    node,button,common,time,pick,compare,reset,details:openDetails,pending,
+    selected:filteredPeriod,past:()=>earliest()===1440,employee:data.employee,
+    count:()=>pins.size,earliest
+  });
+
   function drawRow(item) {
     const row=node("div","instrument-row");
     row.dataset.asset=item.id;
     const info=node("div","track-info");
-    {
-      const box=node("input","compare-box");
-      box.type="checkbox";
-      box.setAttribute("aria-label","Сравнить "+item.name+" "+item.code);
-      box.checked=pins.has(item.id);
-      if (box.checked) row.classList.add("pinned");
-      box.onchange=()=>{
-        if (box.checked) pins.add(item.id);else pins.delete(item.id);
-        storePins();render();
-        const focus=getBoard().querySelector('[data-asset="'+item.id+'"] input');
-        if (focus) focus.focus({preventScroll:true});
-      };
-      info.append(box);
-    }
+    info.append(compare(item,row));
     const label=node("div","track-label");
     const name=node("a","",item.name);
     name.href=item.url+"?date="+data.day+"#schedule";
@@ -244,16 +287,8 @@
       action.onclick=()=>select([item],...selected);
     }
     row.append(info,timeBar([item],item.blocks),action);
-    const bookings=item.blocks.filter(b=>b.url && (b.move || b.type==="pending"));
-    if (bookings.length) {
-      const list=node("div","my-periods");
-      for (const b of bookings) {
-        const entry=node("a","",b.number+" · "+time(b.a)+"–"+time(b.b)+" · "+b.label);
-        entry.href=b.url;list.append(entry);
-        if (b.move) list.append(button("plain","Перенести",()=>dialog.open({items:[item],move:b.move,start:b.move.start,end:b.move.end})));
-      }
-      row.append(list);
-    }
+    const myBookings=pending(item);
+    if (myBookings) row.append(myBookings);
     return row;
   }
 
@@ -261,7 +296,7 @@
     const box=node("section","compare-panel");
     const head=node("div","compare-head");
     head.append(node("strong","",items.length>1 ? "Общее время · "+items.length : "Выбран один прибор"),
-      button("plain","Сбросить",()=>{pins.clear();storePins();extra=[];render();}));
+      button("plain","Сбросить",reset));
     box.append(head);
     const periods=common(items);
     const lab=items.every(a=>a.lab===items[0].lab);
@@ -300,6 +335,7 @@
     if (fallback) fallback.hidden=true;
     board.hidden=!all.size;
     board.replaceChildren();
+    if (listView) {listView(board,pinned,rows);return;}
     if (!all.size) return;
     const top=node("div","day-key");
     const legend=node("div","track-legend");
@@ -338,29 +374,56 @@
     extra=(await response.json()).rows;
   }
 
-  window.refreshCalendar=async (pulse,force)=>{
-    if (drag || (!force && data.version===pulse.version)) return;
-    const response=await fetch(location.href,{headers:{"X-Calendar":"schedule"},cache:"no-store",signal:AbortSignal.timeout(12000)});
+  let request=0, navigating=false;
+  async function loadSchedule(url, change) {
+    const ticket=++request;
+    const response=await fetch(url,{headers:{"X-Calendar":"schedule"},cache:"no-store",signal:AbortSignal.timeout(12000)});
     if (!response.ok || response.redirected) throw Error();
     const html=await response.text();
-    if (drag) return;
+    if (ticket!==request || drag) return;
     const doc=new DOMParser().parseFromString(html,"text/html");
     const schedule=doc.querySelector("#schedule");
     if (!schedule) throw Error();
+    const next=JSON.parse(schedule.querySelector("#day-data").textContent);
+    if (next.owner!==data.owner || next.employee!==data.employee) {location.assign(url);return;}
+    if (change?.push) history.pushState(null,"",url);
+    if (dates) dates.setDay(doc,next.day,!change || change.browse);
     const open=document.querySelector("dialog.day-detail[open]");
     const popupId=open?.id;
     const focus=document.activeElement.closest("[data-asset]")?.dataset.asset;
     const focused=document.activeElement.classList[0];
     if (open) open.close();
     document.getElementById("schedule").replaceWith(schedule);
-    data=read();
-    await restorePinned();
+    data=next;
+    extra=[];
     render();
-    if (popupId) document.getElementById(popupId)?.showModal();
+    await restorePinned();
+    if (ticket!==request) return;
+    if (extra.length) render();
+    if (popupId && !change) document.getElementById(popupId)?.showModal();
     if (focus && focused) getBoard().querySelector('[data-asset="'+focus+'"] .'+CSS.escape(focused))?.focus({preventScroll:true});
     dialog?.refresh(data.now);
+  }
+  dates?.bindDates(async (url,browse,push)=>{
+    navigating=true;
+    planner.setAttribute("aria-busy","true");
+    const current=request+1;
+    try {
+      await loadSchedule(url,{browse,push});
+    } catch {
+      if (request===current) location.assign(url);
+    } finally {
+      if (request===current) {
+        navigating=false;
+        planner.removeAttribute("aria-busy");
+      }
+    }
+  });
+  window.refreshCalendar=async (pulse,force)=>{
+    if (drag || navigating || (!force && data.version===pulse.version)) return;
+    await loadSchedule(location.href);
   };
-  compact.onchange=()=>{left=Math.min(left,1440-span());render();};
+  compact.onchange=()=>{left=Math.min(left,1440-span());if (!dates) render();};
   render();
   restorePinned().then(render).catch(()=>{document.querySelector("[data-sync] span").textContent="Повторить обновление";});
   if (data.initial && dialog) {
@@ -368,7 +431,7 @@
     const url=new URL(location.href);
     for (const key of ["watch","move","watch_asset","watch_set","start","end"]) url.searchParams.delete(key);
     history.replaceState(null,"",url);
-    document.querySelectorAll("#schedule a[href^='?'], .view-toggle a, .window-actions a").forEach(link=>{
+    document.querySelectorAll("#schedule a[href^='?'], [data-pick], .view-toggle a, .window-actions a").forEach(link=>{
       const target=new URL(link.href);
       for (const key of ["watch","move","watch_asset","watch_set","start","end"]) target.searchParams.delete(key);
       link.href=target.href;

@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from uuid import uuid4
 
 from django.http import QueryDict
@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .availability import DAY, HOUR, midnight
+from .date_panel import date_panel, month_step
 from .domain import apply_booking, service_asset
 from .live import snapshot, stamp
 from .models import Asset, Booking, Lab, Member, Watch, Work
@@ -59,6 +60,68 @@ class LiveTests(TestCase):
 
     def pulse(self):
         return self.client.get(reverse("updates"), {"calendar": 1}).json()
+
+    def test_default_view_shows_real_days_and_keeps_alternate_views(self):
+        url = reverse("calendar")
+        page = self.client.get(url, {"date": "2028-02-29", "q": self.a.code})
+        self.assertTrue(page.context["by_date"])
+        self.assertContains(page, 'data-day="2028-02-29"')
+        self.assertContains(page, 'aria-current="date"', count=1)
+        self.assertContains(page, 'id="date-panel"', count=1)
+        self.assertContains(page, 'data-duration="90"')
+        self.assertNotContains(page, 'class="week-table week-view"')
+        for view in ("hours", "week"):
+            view_page = self.client.get(url, {"date": self.day, "view": view})
+            self.assertFalse(view_page.context["by_date"])
+            self.assertNotContains(view_page, 'id="date-panel"')
+            self.assertContains(view_page, 'id="day-board"')
+        fragment = self.client.get(url, {"date": self.day}, HTTP_X_CALENDAR="schedule")
+        self.assertContains(fragment, 'id="date-panel"', count=1)
+        self.assertContains(fragment, 'id="schedule"', count=1)
+
+    def test_month_navigation_handles_month_lengths_and_year_rollover(self):
+        self.assertEqual(month_step(date(2028, 1, 31), 1), date(2028, 2, 29))
+        self.assertEqual(month_step(date(2027, 3, 31), -1), date(2027, 2, 28))
+        self.assertEqual(month_step(date(2026, 12, 31), 1), date(2027, 1, 31))
+        self.assertEqual(month_step(date(2027, 1, 1), -1), date(2026, 12, 1))
+        for value in ("0001-01-21", "9999-12-10", "bad"):
+            self.assertEqual(
+                self.client.get(reverse("calendar"), {"date": value}).status_code, 200
+            )
+
+    def test_panel_marks_only_own_dates_and_clips_at_midnight(self):
+        mine = self.hold(user=self.me, end=midnight(self.day + DAY))
+        self.hold(self.b, user=self.me, parent=mine, end=midnight(self.day + DAY))
+        self.hold(self.c, start=self.start + DAY, end=self.end + DAY)
+        self.hold(
+            self.a,
+            user=self.me,
+            start=self.start + DAY,
+            end=self.end + DAY,
+            state=S.CANCEL,
+        )
+        with self.assertNumQueries(1):
+            panel = date_panel(self.me, self.day)
+            self.assertEqual(panel["agenda"][0]["booking"].summary, mine.summary)
+        self.assertEqual(panel["count"], 1)
+        self.assertEqual(panel["agenda"][0]["end"], "24:00")
+        self.assertEqual(panel["markers"], {self.day})
+        self.assertEqual(date_panel(self.me, self.day + DAY)["count"], 0)
+        self.assertNotIn(
+            self.day + DAY, date_panel(self.tech, self.day + DAY)["markers"]
+        )
+
+    def test_staff_agenda_respects_labs_and_one_multi_day_booking(self):
+        self.hold(self.a, start=self.start - DAY, end=self.end + DAY)
+        self.hold(self.c)
+        panel = date_panel(self.tech, self.day)
+        self.assertEqual(panel["count"], 1)
+        self.assertEqual(
+            (panel["agenda"][0]["start"], panel["agenda"][0]["end"]), ("00:00", "24:00")
+        )
+        self.tech.labs.add(self.c.lab)
+        self.assertEqual(date_panel(self.tech, self.day)["count"], 2)
+        self.assertEqual(date_panel(self.tech, self.day, self.c.lab)["count"], 1)
 
     def test_cancel_awakens_watch_and_rebooking_rechecks_it(self):
         b = self.hold()
