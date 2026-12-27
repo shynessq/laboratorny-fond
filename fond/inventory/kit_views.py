@@ -401,9 +401,21 @@ def checkout(request):
     if not form.is_bound:
         if interval:
             form.initial.update(start=request.GET["start"], end=request.GET["end"])
-            if not any(
-                s["start"] <= interval[0] and interval[1] <= s["end"] for s in slots
-            ):
+            slot = next(
+                (
+                    s
+                    for s in slots
+                    if s["start"] <= interval[0] and interval[1] <= s["end"]
+                ),
+                None,
+            )
+            if slot:
+                slot["immediate"] = slot["immediate"] and interval[0] == slot["start"]
+                slot.update(
+                    suggest_start=request.GET["start"], suggest_end=request.GET["end"]
+                )
+                data["chosen_window"] = interval
+            else:
                 messages.warning(
                     request,
                     "На это время доступны не все приборы. Замените занятые или выберите другое время.",

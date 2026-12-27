@@ -160,3 +160,4 @@
   .picker-search button,.kit-search button {padding-inline:10px}
   .picker-search .search .icon,.kit-search .search .icon {left:9px}
 }
+.checkout .chosen-time {margin-bottom:10px;font-size:.86rem;color:var(--accent);font-weight:550;font-variant-numeric:tabular-nums}

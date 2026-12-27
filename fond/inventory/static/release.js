@@ -97,6 +97,22 @@
     }
   });
 
+  const chosenTime = document.querySelector(".chosen-time");
+  if (chosenTime) {
+    const form = document.getElementById("request");
+    const {start, end} = form.elements;
+    const updateTime = () => {
+      chosenTime.hidden = !start.value || !end.value || start.value >= end.value;
+      const label = field => field.value.slice(8,10) + "." + field.value.slice(5,7);
+      const sameDay = start.value.slice(0,10) === end.value.slice(0,10);
+      chosenTime.textContent = "Выбрано · " + label(start) + ", " + start.value.slice(11,16) + "–" +
+        (sameDay ? "" : label(end) + ", ") + end.value.slice(11,16);
+    };
+    for (const event of ["slotselect","clocktick","input"]) {
+      form.addEventListener(event,e=>{if(e.target !== form.elements.purpose) updateTime()});
+    }
+  }
+
   const inSet = document.querySelector("[data-in-set]");
   if (inSet) {
     inSet.addEventListener("input", () => {

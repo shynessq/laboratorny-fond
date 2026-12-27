@@ -288,6 +288,10 @@ class KitTests(TestCase):
         )
         self.assertEqual(response.context["form"].initial["start"], f"{day}T13:15")
         self.assertEqual(response.context["form"].initial["end"], f"{day}T14:45")
+        chosen = response.context["slots"][0]
+        self.assertEqual(chosen["suggest_start"], f"{day}T13:15")
+        self.assertEqual(chosen["suggest_end"], f"{day}T14:45")
+        self.assertFalse(chosen["immediate"])
         url = reverse("swap", args=[self.b.pk]) + "?" + response.request["QUERY_STRING"]
         rev = str(Selection.objects.get().revision)
         self.assertEqual(list(self.client.get(url).context["items"]), [self.c])
