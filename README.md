@@ -4,7 +4,11 @@
 
 Сервис учёта и выдачи оборудования учебных лабораторий. Регистрация открывает доступ студента сразу. Используйте адрес `@sfedu.ru` и придумайте отдельный пароль для сайта. Подтверждение почты отключено.
 
-## Что изменилось в v1.2
+## Обновление v1.2
+
+[Живой календарь](https://2.26.103.58/calendar/) показывает общее свободное время приборов и позволяет перенести заявку. [Лист ожидания](https://2.26.103.58/waiting/) сообщает, когда освобождается выбранное время. Эти возможности добавлены после публикации исходного тега `v1.2`.
+
+### В исходной версии v1.2
 
 - **Поиск и доступность.** В каталоге и списке комплектов появилась постраничная навигация. Комплекты можно искать по составу и отбирать по доступности всех приборов на время занятия.
 - **Оформление заявки.** Занятые приборы видны в начале состава. При замене прибора сохраняются выбранное время и цель работы.
@@ -58,6 +62,7 @@
 | Общее время | [Светлая](previews/checkout-phone-light.png) | [Тёмная](previews/checkout-phone-dark.png) | [Светлая](previews/checkout-desktop-light.png) | [Тёмная](previews/checkout-desktop-dark.png) |
 | Возвращённый комплект | [Светлая](previews/finished-phone-light.png) | [Тёмная](previews/finished-phone-dark.png) | [Светлая](previews/finished-desktop-light.png) | [Тёмная](previews/finished-desktop-dark.png) |
 | Календарь с бронью | [Светлая](previews/calendar-phone-light.png) | [Тёмная](previews/calendar-phone-dark.png) | [Светлая](previews/calendar-desktop-light.png) | [Тёмная](previews/calendar-desktop-dark.png) |
+| Лист ожидания для комплекта | [Светлая](previews/waiting-phone-light.png) | [Тёмная](previews/waiting-phone-dark.png) | [Светлая](previews/waiting-desktop-light.png) | [Тёмная](previews/waiting-desktop-dark.png) |
 | Интервалы дня | [Светлая](previews/intervals-phone-light.png) | [Тёмная](previews/intervals-phone-dark.png) | [Светлая](previews/intervals-desktop-light.png) | [Тёмная](previews/intervals-desktop-dark.png) |
 | Карточка прибора | [Светлая](previews/asset-phone-light.png) | [Тёмная](previews/asset-phone-dark.png) | [Светлая](previews/asset-desktop-light.png) | [Тёмная](previews/asset-desktop-dark.png) |
 | Очередь лаборанта | [Светлая](previews/queue-phone-light.png) | [Тёмная](previews/queue-phone-dark.png) | [Светлая](previews/queue-desktop-light.png) | [Тёмная](previews/queue-desktop-dark.png) |
