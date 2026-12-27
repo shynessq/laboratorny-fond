@@ -48,9 +48,10 @@
 }
 .initial.last {
   --delay:170ms;--x:20cqw;--y:1.6cqw;--angle:15deg;
-  --light:#493941;--base:#2a2227;--shade:#1f191d;--rim:#151015;--print:#f5e1d1;
+  --light:#54424b;--base:#30262e;--shade:#211b21;--rim:#151015;--print:#f5e1d1;
+  --turn:18deg;--rebound:-4deg;
 }
-.initial.last i {padding-inline-start:1.2cqw}
+.initial.last i {padding-inline-start:1.2cqw;outline:min(1px,.35cqw) solid #ffffff20;outline-offset:max(-1px,-.35cqw)}
 [data-theme=light] .initial.first {--light:#fff;--base:#fffbfc;--shade:#f0e2e8;--rim:#d8b8c2;--print:#901c40}
 [data-theme=light] .initial.middle {--light:#c94767;--base:#a32145;--shade:#751132;--print:#fff7fa}
 [data-theme=light] .initial.last {--light:#4b3b4b;--base:#2b2431;--shade:#201b26;--print:#ffeff3}
@@ -88,6 +89,8 @@
   .initial {
     animation:deal 1040ms cubic-bezier(.25,.68,.26,1) var(--delay) backwards;
   }
+  /* C starts behind S. Let its leading edge emerge while A is still opening. */
+  .initial.last {animation-name:deal-right}
   .initial i {
     animation:turn-type 1150ms cubic-bezier(.2,.75,.28,1) calc(1.65s + var(--delay) * 2);
     transition:transform 500ms cubic-bezier(.25,.85,.23,1.12);
@@ -103,14 +106,23 @@
     .kit-signature:has(.fan-zones span:first-child:hover) .monogram {transform:perspective(180cqw) rotateY(10deg) rotateZ(-2deg)}
     .kit-signature:has(.fan-zones span:last-child:hover) .monogram {transform:perspective(180cqw) rotateY(-10deg) rotateZ(2deg)}
     .kit-signature:has(.fan-zones span:first-child:hover) .monogram .first i,
-    .kit-signature:has(.fan-zones span:nth-child(2):hover) .monogram .middle i,
-    .kit-signature:has(.fan-zones span:last-child:hover) .monogram .last i {transform:translateY(-3.2cqw) scale(1.055)}
+    .kit-signature:has(.fan-zones span:nth-child(2):hover) .monogram .middle i {transform:translateY(-3.2cqw) scale(1.055)}
+    .kit-signature:has(.fan-zones span:last-child:hover) .monogram .last i {
+      transform:translate(3.45cqw,-5.5cqw) rotate(-4deg) scale(1.055);
+    }
   }
 }
 @keyframes turn-type {
   0%,100% {translate:0 0;rotate:y 0deg}
-  36% {translate:0 -1.65cqw;rotate:y -18deg}
-  72% {translate:0 .2cqw;rotate:y 4deg}
+  36% {translate:0 -1.65cqw;rotate:y var(--turn,-18deg)}
+  72% {translate:0 .2cqw;rotate:y var(--rebound,4deg)}
+}
+@keyframes deal-right {
+  0% {transform:translate3d(0,8cqw,-10cqw) rotateZ(8deg) rotateY(26deg);opacity:0}
+  18% {opacity:0}
+  23% {transform:translate3d(0,0,0) rotateZ(0deg) rotateY(0deg);opacity:1}
+  63% {transform:translate3d(calc(var(--x) + 1.3cqw),-1.2cqw,0) rotateZ(calc(var(--angle) + 2deg))}
+  100% {transform:translate3d(var(--x),var(--y),0) rotateZ(var(--angle))}
 }
 @keyframes deal {
   0% {transform:translate3d(0,8cqw,-10cqw) rotateZ(-8deg) rotateY(-26deg);opacity:0}
