@@ -4,6 +4,14 @@
 
 Сервис учёта и выдачи оборудования учебных лабораторий. Регистрация открывает доступ студента сразу. Используйте адрес `@sfedu.ru` и придумайте отдельный пароль для сайта. Подтверждение почты отключено.
 
+## Комплекты в v1.1
+
+В [каталоге](https://2.26.103.58/catalog/) добавьте приборы одной лаборатории кнопкой «+» или выберите [готовый комплект](https://2.26.103.58/kits/). Можно продолжить с другого устройства под тем же аккаунтом. Выберите общее время, укажите цель и отправьте одну заявку. Повторить заявку можно из истории.
+
+Лаборант видит одну строку в очереди и находит её по номеру любого прибора. При выдаче он сверяет получателя, маркировку и принадлежности. При возврате отмечает повреждения или недостачу отдельно для каждого прибора. Создавать и изменять готовые наборы могут сотрудники своей лаборатории в разделе «Каталог → Комплекты».
+
+## Расписание и доступ
+
 В [календаре](https://2.26.103.58/calendar/) выберите дату и лабораторию. Прибор можно найти по названию, модели или инвентарному номеру. Чтобы подобрать оборудование на занятие, откройте «Время» и укажите нужные часы. В списке останутся приборы, свободные на весь интервал. Нажмите на него и укажите цель в заявке.
 
 На компьютере календарь показывает неделю или день, на телефоне — один день. Галочка в недельном расписании означает, что весь день свободен. Нажмите на частично занятый день, чтобы раскрыть все интервалы. Время московское.
@@ -12,13 +20,16 @@
 
 ## Как выглядит сайт
 
-Снимки сделаны на опубликованном сайте в браузере Edge. Разрешение мобильного экрана в эмуляции — 390 × 844, компьютера — 1440 × 900. Календарь и приём возврата показывают разные этапы заявки З-0013 на осциллограф EQ-017.
+Снимки сделаны на опубликованном сайте в браузере Edge. Разрешение мобильного экрана в эмуляции — 390 × 844, компьютера — 1440 × 900. В очереди и в истории показана заявка З-0017 на комплект «Измерение сигнала». Календарь и отдельный возврат прибора сняты в v1.0.
 
 | Экран | Телефон, светлая | Телефон, тёмная | ПК, светлая | ПК, тёмная |
 | --- | --- | --- | --- | --- |
 | Вход | [Светлая](previews/login-phone-light.png) | [Тёмная](previews/login-phone-dark.png) | [Светлая](previews/login-desktop-light.png) | [Тёмная](previews/login-desktop-dark.png) |
 | Регистрация | [Светлая](previews/register-phone-light.png) | [Тёмная](previews/register-phone-dark.png) | [Светлая](previews/register-desktop-light.png) | [Тёмная](previews/register-desktop-dark.png) |
 | Каталог | [Светлая](previews/catalog-phone-light.png) | [Тёмная](previews/catalog-phone-dark.png) | [Светлая](previews/catalog-desktop-light.png) | [Тёмная](previews/catalog-desktop-dark.png) |
+| Готовые комплекты | [Светлая](previews/kits-phone-light.png) | [Тёмная](previews/kits-phone-dark.png) | [Светлая](previews/kits-desktop-light.png) | [Тёмная](previews/kits-desktop-dark.png) |
+| Общее время | [Светлая](previews/checkout-phone-light.png) | [Тёмная](previews/checkout-phone-dark.png) | [Светлая](previews/checkout-desktop-light.png) | [Тёмная](previews/checkout-desktop-dark.png) |
+| Возвращённый комплект | [Светлая](previews/finished-phone-light.png) | [Тёмная](previews/finished-phone-dark.png) | [Светлая](previews/finished-desktop-light.png) | [Тёмная](previews/finished-desktop-dark.png) |
 | Календарь с бронью | [Светлая](previews/calendar-phone-light.png) | [Тёмная](previews/calendar-phone-dark.png) | [Светлая](previews/calendar-desktop-light.png) | [Тёмная](previews/calendar-desktop-dark.png) |
 | Интервалы дня | [Светлая](previews/intervals-phone-light.png) | [Тёмная](previews/intervals-phone-dark.png) | [Светлая](previews/intervals-desktop-light.png) | [Тёмная](previews/intervals-desktop-dark.png) |
 | Карточка прибора | [Светлая](previews/asset-phone-light.png) | [Тёмная](previews/asset-phone-dark.png) | [Светлая](previews/asset-desktop-light.png) | [Тёмная](previews/asset-desktop-dark.png) |
