@@ -65,7 +65,8 @@
       form.elements.end.value = slot.dataset.end;
       document.querySelectorAll("[data-inline-slot]").forEach(s => s.removeAttribute("aria-current"));
       slot.setAttribute("aria-current", "true");
-      form.scrollIntoView({block: "center"});
+      form.dispatchEvent(new Event("slotselect"));
+      form.scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
       form.elements.purpose.focus({preventScroll:true});
     }
   });
@@ -104,6 +105,7 @@
       if (current.dataset.start === value) return;
       if (following && start.value === current.dataset.start && value < end.value) {
         start.value = value;
+        form.dispatchEvent(new Event("clocktick"));
       }
       current.dataset.start = value;
       const time = current.querySelector(".slot-time");

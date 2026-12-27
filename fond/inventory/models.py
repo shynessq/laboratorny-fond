@@ -1,4 +1,5 @@
 from uuid import uuid4
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
@@ -63,7 +64,39 @@ class Asset(models.Model):
         return f"{self.code} · {self.title} {self.model}"
 
 
+class Kit(models.Model):
+    title = models.CharField(max_length=80, verbose_name="Название комплекта")
+    lab = models.ForeignKey(Lab, on_delete=models.PROTECT, verbose_name="Лаборатория")
+    items = models.ManyToManyField(Asset, related_name="kits", verbose_name="Приборы")
+    active = models.BooleanField(default=True, verbose_name="Доступен в каталоге")
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["lab", "title"], name="kit_per_lab")
+        ]
+
+
+class Selection(models.Model):
+    """A cross-device draft. Any change invalidates previously opened checkouts."""
+
+    user = models.OneToOneField(Member, on_delete=models.CASCADE)
+    items = models.ManyToManyField(Asset)
+    title = models.CharField(max_length=80, blank=True)
+    revision = models.UUIDField(default=uuid4)
+
+
 class Booking(models.Model):
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="companions",
+    )
+    bundle_name = models.CharField(max_length=80, blank=True, default="", db_default="")
+    request_key = models.UUIDField(null=True, unique=True, editable=False)
+
     class State(models.TextChoices):
         WAIT = "wait", "На согласовании"
         READY = "ready", "Согласована"
@@ -89,11 +122,22 @@ class Booking(models.Model):
 
     @property
     def number(self):
-        return f"З-{self.pk:04d}"
+        return f"З-{self.parent_id or self.pk:04d}"
+
+    @property
+    def lines(self):
+        return [self, *self.companions.all()] if self.bundle_name else [self]
+
+    @property
+    def summary(self):
+        return self.bundle_name or f"{self.asset.title} {self.asset.model}"
 
     @property
     def label(self):
-        if self.state in (self.State.WAIT, self.State.READY) and self.end <= timezone.now():
+        if (
+            self.state in (self.State.WAIT, self.State.READY)
+            and self.end <= timezone.now()
+        ):
             return "Срок истёк"
         if self.state == self.State.OUT and self.end < timezone.now():
             return "Просрочено"
@@ -148,7 +192,9 @@ class Ticket(models.Model):
     lab = models.ForeignKey(Lab, on_delete=models.PROTECT)
     subject = models.CharField(max_length=140, verbose_name="Тема")
     asset = models.ForeignKey(Asset, null=True, blank=True, on_delete=models.PROTECT)
-    booking = models.ForeignKey(Booking, null=True, blank=True, on_delete=models.PROTECT)
+    booking = models.ForeignKey(
+        Booking, null=True, blank=True, on_delete=models.PROTECT
+    )
     closed = models.BooleanField(default=False)
     updated = models.DateTimeField(default=timezone.now)
 

@@ -2,9 +2,9 @@
 {% if slot.kind == 'free' and inline and user.employee %}
 <div class="slot free"><span class="slot-time">{{ slot.times }}</span><span class="slot-label">Свободно</span></div>
 {% elif slot.kind == 'free' %}
-<a class="slot free{% if slot.all_day %} all-day{% endif %}" data-start="{{ slot.suggest_start }}" {% if slot.immediate %}data-immediate{% endif %} data-end="{{ slot.suggest_end }}" {% if inline %}data-inline-slot{% endif %}
-href="{% url 'asset' a.pk %}?date={{ slot.start|date:'Y-m-d' }}&amp;start={{ slot.suggest_start }}&amp;end={{ slot.suggest_end }}{% if user.employee %}#schedule{% else %}#request{% endif %}"
-aria-label="{{ a.code }}, {{ slot.start|date:'j E' }}, свободно {{ slot.times }}">
+<a class="slot free{% if slot.all_day %} all-day{% endif %}" data-window-start="{{ slot.start|date:'Y-m-d\TH:i' }}" data-window-end="{{ slot.end|date:'Y-m-d\TH:i' }}" data-start="{{ slot.suggest_start }}" {% if slot.immediate %}data-immediate{% endif %} data-end="{{ slot.suggest_end }}" {% if inline %}data-inline-slot{% endif %}
+href="{% if combined %}{% url 'checkout' %}{% else %}{% url 'asset' a.pk %}{% endif %}?date={{ slot.start|date:'Y-m-d' }}&amp;start={{ slot.suggest_start }}&amp;end={{ slot.suggest_end }}{% if user.employee %}#schedule{% else %}#request{% endif %}"
+aria-label="{% if combined %}Общее время{% else %}{{ a.code }}{% endif %}, {{ slot.start|date:'j E' }}, свободно {{ slot.times }}">
 <span class="slot-time">{{ slot.times }}</span><span class="slot-label">Свободно</span>{% if inline and not user.employee %}<span class="slot-pick"><span class="pick-default">Выбрать</span><span class="pick-current">К заявке</span> {% icon 'arrow-right' %}</span>{% elif not inline %}{% icon 'arrow-right' %}{% endif %}</a>
 {% elif slot.booking %}
 <a class="slot {{ slot.kind }}" href="{% url 'booking' slot.booking.pk %}"><span class="slot-time">{{ slot.times }}</span><span class="slot-label">{{ slot.label }}</span><small>{{ slot.booking.number }}</small></a>

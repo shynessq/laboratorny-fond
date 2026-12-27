@@ -1,0 +1,26 @@
+{% load fund_ui %}
+<div class="section-title"><h2>{% if b.state == 'ready' %}Выдача комплекта{% else %}Приём возврата{% endif %}</h2><span class="progress-label" aria-live="polite"></span></div>
+<p class="recipient">{{ b.user.name }} · {{ b.user.email }}</p>
+<form action="#actions" method="post" class="handover" data-state="{{ b.state }}">{% csrf_token %}
+  {% if b.state == 'ready' %}
+    <label class="check"><input type="checkbox" name="recipient" required {% if submitted.recipient %}checked{% endif %}>Получатель сверён</label>
+  {% else %}<p>Снимите отметки с недостающих позиций. Опишите повреждения у соответствующего прибора.</p>{% endif %}
+  {% for line in lines %}
+    <fieldset class="handover-item">
+      <legend>{{ line.asset.title }} {{ line.asset.model }}</legend>
+      <small>{{ line.asset.location }}</small>
+      {% if b.state == 'ready' %}
+        <label class="check code-check"><input name="code_{{ line.pk }}" value="{{ line.asset.code }}" type="checkbox" required {% if line.checked_code %}checked{% endif %}>Номер {{ line.asset.code }} сверён</label>
+        {% for part in line.asset.parts %}<label class="check"><input name="kit_{{ line.pk }}" type="checkbox" required value="{{ part }}" {% if part in line.checked_parts %}checked{% endif %}>{{ part }}</label>{% endfor %}
+      {% else %}
+        <code>{{ line.asset.code }}</code>
+        {% for part in line.issued_kit %}<label class="check"><input name="kit_{{ line.pk }}" type="checkbox" value="{{ part }}" {% if part in line.checked_parts %}checked{% endif %}>{{ part }}</label>{% endfor %}
+        <label>Состояние<select name="result_{{ line.pk }}"><option value="good">Исправен</option><option value="defect" {% if line.damage %}selected{% endif %}>Есть повреждение</option></select></label>
+        <label class="issue-note">Комментарий<textarea name="note_{{ line.pk }}" rows="2" maxlength="600" placeholder="Что повреждено или не вернули">{{ line.comment }}</textarea></label>
+      {% endif %}
+    </fieldset>
+  {% endfor %}
+  {% if b.state == 'ready' %}<button class="primary stretch" name="action" value="issue">Выдать комплект {% icon 'check' %}</button>
+  {% else %}<button class="primary stretch" name="action" value="return">Принять возврат {% icon 'check' %}</button>{% endif %}
+</form>
+{% if b.state == 'ready' %}<details {% if submitted.action == "cancel" %}open{% endif %}><summary>Отменить согласование</summary><form method="post" action="#actions">{% csrf_token %}<label>Причина<textarea name="note" required maxlength="600">{{ submitted.note }}</textarea></label><button name="action" value="cancel">Отменить согласование</button></form></details>{% endif %}

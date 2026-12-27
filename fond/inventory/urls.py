@@ -1,4 +1,6 @@
 from django.urls import path
+
+from . import kit_views as kits
 from . import views as v
 
 urlpatterns = [
@@ -7,6 +9,11 @@ urlpatterns = [
     path("register/", v.entry, {"register": True}, name="register"),
     path("logout/", v.signout, name="logout"),
     path("calendar/", v.calendar, name="calendar"),
+    path("kits/", kits.kits, name="kits"),
+    path("kits/new/", kits.kit_edit, name="kit-new"),
+    path("kits/<int:pk>/edit/", kits.kit_edit, name="kit-edit"),
+    path("selection/", kits.change_selection, name="selection"),
+    path("checkout/", kits.checkout, name="checkout"),
     path("catalog/", v.catalog, name="catalog"),
     path("equipment/new/", v.asset_edit, name="asset-new"),
     path("equipment/<uuid:pk>/", v.asset_detail, name="asset"),

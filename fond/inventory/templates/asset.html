@@ -3,7 +3,7 @@
 {% block content %}
 <a class="back" href="{% url 'catalog' %}">{% icon 'arrow-left' %}Каталог</a>
 <header class="pagehead asset-head"><div class="object-meta"><code>{{ item.code }}</code>{% badge display_status %}</div>
-<h1>{{ item.title }} <span>{{ item.model }}</span></h1><p>{% icon 'map-pin' %}{{ item.lab }}</p></header>
+<h1>{{ item.title }} <span>{{ item.model }}</span></h1><p>{% icon 'map-pin' %}{{ item.lab }}</p>{% if not user.employee %}<div class="asset-pick">{% include 'toggle.html' with detailed=True %}{% if selection %}<a href="{% url 'checkout' %}">Мой комплект · {{ selection|length }}</a>{% endif %}</div>{% endif %}</header>
 <div class="asset-layout"><div class="reserve-column">
 <section class="sheet availability" id="schedule"><header class="section-title"><h2>Доступное время</h2><span class="tz">МСК</span></header>
 {% include 'instrument-days.html' %}
@@ -11,7 +11,7 @@
 {% if not user.employee and blocked %}<p class="empty">{{ blocked }}. Выберите другую дату или <a href="{% url 'catalog' %}?status=Доступен">другой прибор</a>.</p>{% endif %}
 {% if show_request %}
 <form method="post" action="?date={{ cal.day|date:'Y-m-d' }}#request" id="request" data-server-time="{% now 'U' %}" data-draft-key="fund.draft.{{ user.pk }}.{{ item.pk }}">{% csrf_token %}
-<h2>Заявка на прибор</h2><div class="booking-fields">{% include 'fields.html' %}</div>
+<h2>Заявка на прибор</h2>{% include 'duration.html' %}<div class="booking-fields">{% include 'fields.html' %}</div>
 <button class="primary" {% if blocked %}disabled{% endif %}>Отправить заявку{% icon 'arrow-right' %}</button></form>
 {% endif %}</section>
 </div><aside class="asset-aside">

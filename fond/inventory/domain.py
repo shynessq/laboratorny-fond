@@ -2,6 +2,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.datastructures import MultiValueDict
 
 from .availability import unavailable
 from .models import Asset, Booking, Event, Lab, Ticket, Work
@@ -46,8 +47,38 @@ def log(user, asset, text, booking=None):
 
 @transaction.atomic
 def apply_booking(user, booking_id, action, data):
-    b = bookings_for(user).get(pk=booking_id)
-    asset, now = b.asset, timezone.now()
+    b = bookings_for(user).get(pk=booking_id, parent__isnull=True)
+    now = timezone.now()
+    if not b.bundle_name:
+        return _transition(user, b, action, data, now)
+    group = [b, *b.companions.select_related("asset__lab").order_by("pk")]
+    for item in group:
+        if (item.asset.lab_id, item.user_id, item.start, item.end, item.state) != (
+            b.asset.lab_id,
+            b.user_id,
+            b.start,
+            b.end,
+            b.state,
+        ):
+            raise ValidationError(
+                "Состав или статус заявки изменился. Обновите страницу."
+            )
+    for item in group:
+        row = data
+        if action in ("issue", "return"):
+            row = MultiValueDict()
+            for field in ("kit", "code", "result", "note"):
+                row.setlist(field, data.getlist(f"{field}_{item.pk}"))
+            row["recipient"] = data.get("recipient", "")
+        try:
+            _transition(user, item, action, row, now)
+        except ValidationError as error:
+            raise ValidationError(f"{item.asset.code} · {error.messages[0]}") from error
+    return b
+
+
+def _transition(user, b, action, data, now):
+    asset = b.asset
     note = data.get("note", "").strip()
     if len(note) > 600:
         raise ValidationError("Комментарий должен быть короче 601 символа.")

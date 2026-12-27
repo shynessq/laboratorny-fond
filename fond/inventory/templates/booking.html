@@ -2,19 +2,28 @@
 {% block title %}Заявка {{ b.number }}{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'bookings' %}">{% icon 'arrow-left' %}Заявки</a>
-<header class="pagehead case-head"><div><h1>Заявка {{ b.number }}</h1><p><a href="{% url 'asset' b.asset.pk %}">{{ b.asset.title }} {{ b.asset.model }}</a> · {{ b.asset.code }}</p></div>{% badge b.label %}</header>
-<div class="case-layout">
+<header class="pagehead case-head"><div><h1>Заявка {{ b.number }}</h1><p>{% if b.bundle_name %}{{ b.summary }} · {{ lines|length }} шт. · {{ b.asset.lab.room }}{% else %}<a href="{% url 'asset' b.asset.pk %}">{{ b.asset.title }} {{ b.asset.model }}</a> · {{ b.asset.code }}{% endif %}</p></div>{% badge b.label %}</header>
+<div class="case-layout{% if b.bundle_name %} bundle-case{% endif %}">
 <section class="sheet case-record"><h2>Детали выдачи</h2>
 <dl><dt>Получатель</dt><dd>{{ b.user.name }}</dd><dt>Получение</dt><dd>{{ b.start|date:"d.m.Y · H:i" }}</dd><dt>Вернуть до</dt><dd>{{ b.end|date:"d.m.Y · H:i" }}</dd><dt>Пункт выдачи</dt><dd>{{ b.asset.lab.pickup }}</dd><dt>Для какой работы</dt><dd>{{ b.purpose }}</dd>
-{% if b.issued %}<dt>Выдано</dt><dd>{{ b.issued|date:"d.m.Y · H:i" }}<small>{{ b.issued_kit|join:", " }}</small></dd>{% endif %}
-{% if b.returned %}<dt>Принято</dt><dd>{{ b.returned|date:"d.m.Y · H:i" }}<small>{{ b.returned_kit|join:", "|default:"Комплект не возвращён" }}</small></dd>{% endif %}{% if b.note %}<dt>Комментарий</dt><dd>{{ b.note }}</dd>{% endif %}</dl>
+{% if b.issued %}<dt>Выдано</dt><dd>{{ b.issued|date:"d.m.Y · H:i" }}{% if not b.bundle_name %}<small>{{ b.issued_kit|join:", " }}</small>{% endif %}</dd>{% endif %}
+{% if b.returned %}<dt>Принято</dt><dd>{{ b.returned|date:"d.m.Y · H:i" }}{% if not b.bundle_name %}<small>{{ b.returned_kit|join:", "|default:"Комплект не возвращён" }}</small>{% endif %}</dd>{% endif %}{% if b.note and not b.returned or b.note and not b.bundle_name %}<dt>Комментарий</dt><dd>{{ b.note }}</dd>{% endif %}</dl>
+{% if b.bundle_name %}<h2>Состав комплекта</h2>
+{% for line in lines %}<div class="case-line">
+<a href="{% url 'asset' line.asset.pk %}">{{ line.asset.title }} {{ line.asset.model }} · {{ line.asset.code }}</a>
+{% if user.employee and not b.issued %}<small>{{ line.asset.location }}</small>{% endif %}
+{% if b.issued %}<small>Выдано · {{ line.issued_kit|join:", " }}</small>{% else %}<small>{{ line.asset.kit }}</small>{% endif %}
+{% if b.returned %}<small>Принято · {{ line.returned_kit|join:", "|default:"Ничего" }}</small>{% if line.note %}<p>{{ line.note }}</p>{% endif %}{% endif %}
+</div>{% endfor %}{% endif %}
 <a class="footlink" href="{% url 'ticket-new' %}?booking={{ b.pk }}">Написать по этой заявке</a></section>
 <section class="sheet case-action" id="actions">
 {% if error %}<p role="alert" class="notice error">{{ error }}</p>{% endif %}
-{% if b.label == 'Срок истёк' %}<h2>Время заявки истекло</h2><p>Чтобы получить прибор, выберите новый интервал.</p><a class="footlink" href="{% url 'asset' b.asset.pk %}#schedule">Расписание прибора</a>
-{% elif user.employee and b.state == 'wait' %}<h2>Решение по заявке</h2><p>После согласования интервал появится в календаре как занятый.</p>
+{% if b.label == 'Срок истёк' %}<h2>Время заявки истекло</h2><p>Выберите новый интервал.</p>{% if not b.bundle_name %}<a class="footlink" href="{% url 'asset' b.asset.pk %}#schedule">Расписание прибора</a>{% endif %}
+{% elif user.employee and b.state == 'wait' %}<h2>Решение по заявке</h2><p>{% if b.bundle_name %}В календаре займётся общее время для всех приборов.{% else %}После согласования интервал появится в календаре как занятый.{% endif %}</p>
 <form method="post" action="#actions">{% csrf_token %}<button class="primary" name="action" value="approve">Согласовать</button></form>
 <details {% if submitted.action == "reject" %}open{% endif %}><summary>Отклонить заявку</summary><form method="post" action="#actions">{% csrf_token %}<label>Причина<textarea name="note" required maxlength="600">{{ submitted.note }}</textarea></label><button name="action" value="reject">Подтвердить отказ</button></form></details>
+{% elif user.employee and b.bundle_name and b.state == 'ready' or user.employee and b.bundle_name and b.state == 'out' %}
+{% include 'handover.html' %}
 {% elif user.employee and b.state == 'ready' %}<h2>Выдать прибор</h2><form method="post" action="#actions">{% csrf_token %}
 <label>Номер с маркировки<input name="code" value="{{ submitted.code }}" required placeholder="{{ b.asset.code }}" autocomplete="off"></label>
 <label class="check"><input name="recipient" type="checkbox" {% if submitted.recipient %}checked{% endif %} required>Получатель сверён</label>
@@ -25,10 +34,14 @@
 <fieldset><legend>Что вернули</legend><small>Снимите отметку с отсутствующей позиции.</small>{% for part in b.issued_kit %}<label class="check"><input type="checkbox" {% if part in selected_kit %}checked{% endif %} name="kit" value="{{ part }}">{{ part }}</label>{% endfor %}</fieldset>
 <label>Результат осмотра<select name="result"><option value="good">Исправен</option><option value="defect" {% if submitted.result == "defect" %}selected{% endif %}>Есть повреждение</option></select></label>
 <label>Комментарий<textarea name="note" rows="2" maxlength="600" placeholder="Обязателен при повреждении или недостаче">{{ submitted.note }}</textarea></label><button class="primary" name="action" value="return">Принять возврат</button></form>
-{% elif b.state == 'wait' or b.state == 'ready' %}<h2>{% if b.state == 'wait' %}Заявка у лаборанта{% else %}Прибор забронирован{% endif %}</h2><p>{% if b.state == 'wait' %}Здесь появится решение лаборатории.{% else %}Приходите в {{ b.asset.lab.room }} к началу согласованного времени.{% endif %}</p>
+{% elif b.state == 'wait' or b.state == 'ready' %}<h2>{% if b.state == 'wait' %}Заявка у лаборанта{% else %}{% if b.bundle_name %}Комплект забронирован{% else %}Прибор забронирован{% endif %}{% endif %}</h2><p>{% if b.state == 'wait' %}Здесь появится решение лаборатории.{% else %}Приходите в {{ b.asset.lab.room }} к началу согласованного времени.{% endif %}</p>
 <form method="post" action="#actions">{% csrf_token %}<button name="action" value="withdraw">Отозвать заявку</button></form>
-{% elif b.state == 'out' %}<h2>Верните комплект</h2><p>Передайте прибор и выданные позиции в {{ b.asset.lab.room }} до {{ b.end|date:"d.m · H:i" }}.</p>
-{% else %}<h2>{{ b.get_state_display }}</h2><p>{% if b.returned %}Лаборатория приняла прибор {{ b.returned|date:"d.m · H:i" }}.{% else %}Данные сохранены в истории заявки.{% endif %}</p><a class="footlink" href="{% url 'asset' b.asset.pk %}#schedule">Расписание прибора</a>{% endif %}
+{% elif b.state == 'out' %}<h2>Верните комплект</h2><p>Передайте всё оборудование в {{ b.asset.lab.room }} до {{ b.end|date:"d.m · H:i" }}.</p>
+{% else %}<h2>{{ b.get_state_display }}</h2><p>{% if b.returned %}Лаборатория приняла оборудование {{ b.returned|date:"d.m · H:i" }}.{% else %}Данные сохранены в истории заявки.{% endif %}</p>{% if not b.bundle_name %}<a class="footlink" href="{% url 'asset' b.asset.pk %}#schedule">Расписание прибора</a>{% endif %}{% endif %}
+{% if b.bundle_name and not user.employee %}
+{% if b.state == 'done' or b.state == 'cancel' or b.state == 'no' or b.label == 'Срок истёк' %}
+<form method="post" action="{% url 'selection' %}">{% csrf_token %}<input type="hidden" name="repeat" value="{{ b.pk }}"><input type="hidden" name="revision" value="{{ revision }}">
+<button class="primary" name="action" value="replace">{% if selection %}Заменить мой комплект этим{% else %}Повторить заявку{% endif %} {% icon 'arrow-right' %}</button></form>{% endif %}{% endif %}
 </section>
 <section class="sheet case-history"><h2>История заявки</h2>{% include 'events.html' %}</section></div>
 {% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% load fund_ui static %}
+{% block title %}Комплекты{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'catalog' %}">{% icon 'arrow-left' %}Каталог</a>
+<header class="pagehead">
+  <div><h1>Готовые комплекты</h1>
+    <p>{% if user.employee %}Состав можно менять. Поданные заявки сохранят прежние приборы.{% else %}Одна заявка, одно время и один пункт выдачи.{% endif %}</p>
+  </div>
+  {% if user.employee %}<a class="button primary" href="{% url 'kit-new' %}">{% icon 'plus' %}Новый комплект</a>
+  {% elif selection %}<a href="{% url 'checkout' %}" class="button">{% icon 'layers' %}Мой комплект · {{ selection|length }}</a>{% endif %}
+</header>
+<div class="kit-library">
+  <aside class="kit-guide"><img class="kit-photo" src="{% static 'brand/instruments.jpg' %}" alt="Осциллограф и мультиметр" width="1536" height="1024">
+    {% if not user.employee %}<div><h2>Свой набор</h2><p>Можно изменить любой комплект или собрать его с нуля в каталоге.</p><a class="back" href="{% url 'catalog' %}">Выбрать приборы {% icon 'arrow-right' %}</a></div>{% endif %}
+  </aside>
+  <div class="presets">
+    {% for kit in kits %}<section id="kit-{{ kit.pk }}">
+      <header><span>{{ kit.lab.room }} · {{ kit.lab.title }}</span>{% if not kit.active %}{% badge 'Скрыт' %}{% endif %}</header>
+      <h2>{{ kit.title }}</h2>
+      {% for a in kit.items.all|dictsort:"code" %}<a class="kit-part" href="{% url 'asset' a.pk %}"><code>{{ a.code }}</code><span>{{ a.title }} {{ a.model }}</span>{% if a.condition != 'good' %}{% badge a.get_condition_display %}{% endif %}{% icon 'chevron-right' %}</a>{% endfor %}
+      {% if user.employee %}<a class="button" href="{% url 'kit-edit' kit.pk %}">Изменить состав</a>
+      {% else %}<form method="post" action="{% url 'selection' %}">{% csrf_token %}
+        <input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="preset" value="{{ kit.pk }}">
+        <button class="primary" name="action" value="replace">{% if selection %}Заменить мой комплект{% else %}Выбрать время{% endif %}{% icon 'arrow-right' %}</button>
+      </form>{% endif %}
+    </section>{% empty %}<p class="empty">Готовых комплектов пока нет.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -140,6 +140,10 @@ class Command(BaseCommand):
                 location=location,
                 kit=kit,
             )
+        from importlib import import_module
+        from django.apps import apps
+
+        import_module("inventory.migrations.0004_starter_kits").starter_kits(apps, None)
         student = Member.objects.create_user(
             username="sample-student",
             name="Анна Соколова",

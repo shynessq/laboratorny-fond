@@ -1,0 +1,27 @@
+{% load static fund_ui %}
+{% if selection %}
+<div class="mobile-chosen">
+  <a href="{% url 'catalog' %}?lab={{ selection.0.lab_id }}">{% icon 'layers' %}<span>Комплект · {{ selection.0.lab.room }}<small>Показать эту лабораторию</small></span></a>
+  <form data-edit method="post" action="{% url 'selection' %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}"><button class="plain" name="action" value="clear">Очистить</button></form>
+</div>
+<section class="sheet chosen-list">
+  <header class="section-title"><h2>Мой комплект <span>{{ selection|length }}</span></h2>
+  <form data-edit method="post" action="{% url 'selection' %}">{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}"><button class="plain" name="action" value="clear">Очистить</button></form></header>
+  <p><a href="{% url 'catalog' %}?lab={{ selection.0.lab_id }}">{{ selection.0.lab.room }} · {{ selection.0.lab.title }}</a></p>
+  <div class="picked-items">{% for item in selection %}{% include 'picked.html' %}{% endfor %}</div>
+  <a class="button primary stretch" href="{% url 'checkout' %}">Выбрать время {% icon 'arrow-right' %}</a>
+  <a class="other-kits" href="{% url 'kits' %}">Готовые комплекты</a>
+</section>
+<a href="{% url 'checkout' %}" class="button primary mobile-selection">{% icon 'layers' %}Мой комплект · {{ selection|length }} <span>Выбрать время {% icon 'arrow-right' %}</span></a>
+{% else %}
+<section class="starter">
+  <a class="cover-link" href="{% url 'kits' %}">
+    <img class="kit-photo" src="{% static 'brand/instruments.jpg' %}" alt="" width="1536" height="1024">
+    <span>Готовые комплекты {% icon 'arrow-right' %}</span>
+  </a>
+  <div class="starter-copy">
+    <p>Выберите готовый набор или соберите свой кнопкой «+» в списке приборов.</p>
+    {% for kit in presets %}<a href="{% url 'kits' %}#kit-{{ kit.pk }}"><span>{{ kit.title }}<small>{{ kit.lab.room }} · {{ kit.items.all|length }} шт.</small></span>{% icon 'chevron-right' %}</a>{% endfor %}
+  </div>
+</section>
+{% endif %}

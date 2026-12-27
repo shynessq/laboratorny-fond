@@ -1,0 +1,8 @@
+{% load fund_ui %}
+<div class="picked">
+  <a href="{% url 'asset' item.pk %}">{{ item.title }}<small>{{ item.model }} · {{ item.code }}</small></a>
+  <form data-edit method="post" action="{% url 'selection' %}">{% csrf_token %}
+  <input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="asset" value="{{ item.pk }}">
+  {% if checkout %}<input type="hidden" name="next" value="checkout">{% endif %}
+  <button {% if checkout %}data-keep-draft{% endif %} class="plain" name="action" value="remove" aria-label="Убрать {{ item.code }}">{% icon 'x' %}</button></form>
+</div>

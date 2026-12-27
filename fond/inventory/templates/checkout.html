@@ -1,0 +1,34 @@
+{% extends 'base.html' %}{% load fund_ui %}
+{% block title %}Мой комплект{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'catalog' %}?lab={{ lab.pk }}">{% icon 'arrow-left' %}Каталог</a>
+<header class="pagehead"><div><h1>{{ selection_title|default:"Мой комплект" }}</h1><p>{{ lab.room }} · {{ lab.title }}</p></div></header>
+<div class="asset-layout checkout">
+  <aside class="sheet">
+    <div class="section-title"><h2>Состав <span>{{ selection|length }}</span></h2>
+    <a class="button" data-keep-draft href="{% url 'catalog' %}?lab={{ lab.pk }}">{% icon 'plus' %}Добавить</a></div>
+    {% for item in selection %}{% include 'picked.html' with checkout=True %}{% endfor %}
+    <div class="pickup"><small>Получение и возврат</small>{{ lab.pickup }}</div>
+  </aside>
+  <section class="sheet availability" id="schedule">
+    <header class="section-title"><h2>{% if selection|length > 1 %}Общее свободное время{% else %}Свободное время{% endif %}</h2><span class="tz">МСК</span></header>
+    {% include 'instrument-days.html' %}
+    <div class="slot-list">{% for slot in slots %}{% include 'slot.html' with combined=True inline=True %}{% empty %}
+      <p class="no-match">Общего времени на эту дату нет.
+      {% if cal.next_open %}<a data-keep-draft href="?date={{ cal.next_open|date:'Y-m-d' }}#schedule">Выбрать {{ cal.next_open|date:'j E' }}</a>{% else %}Измените дату или состав.{% endif %}</p>
+    {% endfor %}</div>
+    <details class="inspect-times" {% if not slots %}open{% endif %}><summary>Время по каждому прибору</summary>
+      {% for row in cal.rows %}<strong>{{ row.asset.title }} · {{ row.asset.code }}</strong>
+      {% for s in row.slots %}<small>{{ s.times }} {{ s.label }}</small>{% endfor %}{% endfor %}
+    </details>
+    {% if slots or form.is_bound %}
+    <form method="post" action="?date={{ cal.day|date:'Y-m-d' }}#request" id="request" data-server-time="{% now 'U' %}" data-draft-key="fund.draft.{{ user.pk }}.set">{% csrf_token %}
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <h2>Период выдачи</h2>{% include 'duration.html' %}
+      <div class="booking-fields">{% include 'fields.html' %}</div>
+      <button class="primary">Отправить заявку {% icon 'arrow-right' %}</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

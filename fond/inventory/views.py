@@ -32,6 +32,7 @@ from .domain import (
     unavailable,
 )
 from .forms import AssetForm, BookingForm, LabForm, SignIn, SignUp, TicketForm
+from .kit_views import tray
 from .models import Asset, Booking, Member, Reply, Work
 from .planner import planner
 
@@ -125,6 +126,7 @@ def catalog(request):
         request,
         "catalog.html",
         {
+            **tray(request.user),
             "assets": assets,
             "labs": labs,
             "term": term,
@@ -178,6 +180,7 @@ def render_asset(request, asset, form=None, work_error=None):
         request,
         "asset.html",
         {
+            **tray(request.user),
             "item": asset,
             "display_status": current_status(asset, now),
             "form": form,
@@ -274,14 +277,25 @@ def asset_edit(request, pk=None):
 
 @login_required
 def bookings(request):
-    rows = bookings_for(request.user)
+    rows = (
+        bookings_for(request.user)
+        .filter(parent=None)
+        .prefetch_related("companions__asset")
+    )
     if request.GET.get("q"):
         term = request.GET["q"].strip().casefold()
         rows = [
             r
             for r in rows
             if term
-            in f"{r.number} {r.asset.code} {r.asset.title} {r.user.name}".casefold()
+            in " ".join(
+                [
+                    r.number,
+                    r.summary,
+                    r.user.name,
+                    *(str(line.asset) for line in r.lines),
+                ]
+            ).casefold()
         ]
     else:
         rows = list(rows)
@@ -333,6 +347,10 @@ def bookings(request):
 @login_required
 def booking_detail(request, pk):
     b = get_object_or_404(bookings_for(request.user), pk=pk)
+    if b.parent_id:
+        if request.method == "POST":
+            raise PermissionDenied
+        return redirect("booking", b.parent_id)
     error = None
     if request.method == "POST":
         try:
@@ -343,11 +361,25 @@ def booking_detail(request, pk):
         else:
             messages.success(request, "Изменения сохранены.")
             return redirect("booking", pk)
+    lines = (
+        [b, *b.companions.select_related("asset").order_by("asset__code")]
+        if b.bundle_name
+        else [b]
+    )
+    for line in lines:
+        line.checked_parts = (
+            request.POST.getlist(f"kit_{line.pk}") if error else line.issued_kit
+        )
+        line.checked_code = request.POST.get(f"code_{line.pk}") == line.asset.code
+        line.damage = request.POST.get(f"result_{line.pk}") == "defect"
+        line.comment = request.POST.get(f"note_{line.pk}", "")
     return render(
         request,
         "booking.html",
         {
             "b": b,
+            "lines": lines,
+            **(tray(request.user) if b.bundle_name else {}),
             "events": b.events.select_related("author"),
             "nav": "bookings",
             "error": error,
@@ -475,7 +507,7 @@ def ticket_new(request):
         {
             "form": form,
             "title": "Новое обращение",
-            "subtitle": f"{booking.number} · {asset}"
+            "subtitle": f"{booking.number} · {booking.summary}"
             if booking
             else str(asset)
             if asset

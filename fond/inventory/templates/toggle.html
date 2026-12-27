@@ -1,0 +1,15 @@
+{% load fund_ui %}
+<form action="{% url 'selection' %}" method="post" class="pick-device" {% if not detailed %}data-pick="{{ item.pk }}"{% endif %}>
+  {% csrf_token %}<input type="hidden" name="asset" value="{{ item.pk }}">
+  <input type="hidden" name="revision" value="{{ revision }}">
+  {% if detailed %}<input type="hidden" name="next" value="checkout">{% endif %}
+  {% with id=item.pk|stringformat:"s" %}
+  <button name="action" value="{% if id in chosen %}remove{% else %}add{% endif %}"
+    data-code="{{ item.code }}" aria-pressed="{% if id in chosen %}true{% else %}false{% endif %}"
+    aria-label="{% if id in chosen %}Убрать из комплекта{% else %}Добавить в комплект{% endif %} {{ item.code }}"
+    title="{% if id in chosen %}Убрать из комплекта{% elif item.condition != 'good' %}Прибор недоступен{% else %}Добавить в комплект{% endif %}"
+    {% if item.condition != 'good' and id not in chosen %}disabled{% endif %}>
+    {% icon 'plus' %}{% icon 'check' %}
+    {% if detailed %}{% if id in chosen %}Убрать из комплекта{% else %}В комплект{% endif %}{% endif %}
+  </button>{% endwith %}
+</form>
