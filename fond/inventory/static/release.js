@@ -136,6 +136,10 @@
     });
   }
 
+  for (const select of document.querySelectorAll(".catalog-filters select")) {
+    select.addEventListener("change", () => select.form.requestSubmit());
+  }
+
   const filters = document.getElementById("kit-filters");
   if (filters) {
     const period = document.querySelector(".period-filter");
