@@ -9,7 +9,7 @@
     aria-label="{% if id in chosen %}Убрать из комплекта{% else %}Добавить в комплект{% endif %} {{ item.code }}"
     title="{% if id in chosen %}Убрать из комплекта{% elif item.condition != 'good' %}Прибор недоступен{% else %}Добавить в комплект{% endif %}"
     {% if item.condition != 'good' and id not in chosen %}disabled{% endif %}>
-    {% icon 'plus' %}{% icon 'minus' %}
+    {% icon 'plus' %}{% icon 'x' %}
     {% if detailed %}{% if id in chosen %}Убрать из комплекта{% else %}В комплект{% endif %}{% endif %}
   </button>{% endwith %}
 </form>

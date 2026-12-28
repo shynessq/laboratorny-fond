@@ -27,9 +27,17 @@
         for (const item of forms) {
           const chosen = data.chosen.includes(item.dataset.pick);
           const control = item.querySelector("button");
+          const changed = control.getAttribute("aria-pressed") !== String(chosen);
           item.elements.revision.value = data.revision;
           control.setAttribute("aria-pressed", String(chosen));
           control.value = chosen ? "remove" : "add";
+          if (control === button && changed && !data.error && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+            const icon = control.querySelector(chosen ? ".icon:last-child" : ".icon:first-child");
+            icon?.animate?.(
+              [{transform: chosen ? "rotate(-45deg)" : "rotate(45deg)"}, {transform: "rotate(0deg)"}],
+              {duration: 160, easing: "ease-out"}
+            );
+          }
           if (!control.disabled) {
             control.title = chosen ? "Убрать из комплекта" : "Добавить в комплект";
             control.setAttribute("aria-label", control.title + " " + control.dataset.code);
