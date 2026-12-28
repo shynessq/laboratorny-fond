@@ -190,7 +190,6 @@
   @media(hover:hover) {
     .cover-link:hover .icon,.slot:hover .slot-pick .icon,.primary:hover .icon:last-child {transform:translateX(3px)}
     .back:hover .icon:first-child {transform:translateX(-3px)}
-    .pick-device [aria-pressed=false]:hover .icon {transform:rotate(90deg);transition:transform .22s}
   }
 }
 @keyframes page-in {from {opacity:0;transform:translateY(4px)}}
