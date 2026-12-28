@@ -114,10 +114,18 @@
       const [text,state] = availability(item);
       const status = node("span","date-state "+state,text);
       const readOnly = employee || past();
-      const mine = item.blocks.some(b=>b.type==="busy" && b.url);
-      const isBusy = !mine && (state==="busy" || state==="service");
-      const title = readOnly ? "Расписание" : isBusy ? "В лист ожидания" : "Выбрать время";
-      const open = () => readOnly ? details(item) : pick([item]);
+      const holds = item.blocks.filter(b=>b.type==="busy" && b.b>api.earliest());
+      const ownBooking = !readOnly && state==="busy" && holds.length===1 && holds[0].url;
+      let title = "Выбрать время";
+      if (readOnly) title = "Расписание";
+      else if (ownBooking) title = "Открыть заявку";
+      else if (state==="busy" && holds.some(b=>b.url)) title = "Посмотреть брони";
+      else if (state==="busy" || state==="service") title = "В лист ожидания";
+      const open = () => {
+        if (readOnly) details(item);
+        else if (ownBooking) location.assign(ownBooking);
+        else pick([item]);
+      };
       const action = button("pick-time",null,open);
       action.setAttribute("aria-label",title+" · "+item.name+" "+item.code);
       action.title = title;
