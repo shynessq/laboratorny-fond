@@ -40,8 +40,12 @@
 .device .pick-device [aria-pressed=false]:hover::before {background:var(--tint)}
 .device .pick-device [aria-pressed=false]:hover {background:none;border-color:transparent}
 .device .pick-device [aria-pressed=true],.device .pick-device [aria-pressed=true]:hover {background:transparent;border-color:transparent}
-.device .pick-device [aria-pressed=true]::before {background:var(--action)}
-.device .pick-device [aria-pressed=true]:hover::before {background:var(--hover)}
+.device .pick-device [aria-pressed=true]::before {
+  background:var(--tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent)
+}
+.device .pick-device [aria-pressed=true]:hover::before {background:color-mix(in srgb,var(--accent) 12%,var(--tint))}
+.device .pick-device [aria-pressed=true] .icon {filter:brightness(0) saturate(100%) invert(20%) sepia(43%) saturate(3000%) hue-rotate(308deg)}
+[data-theme=dark] .device .pick-device [aria-pressed=true] .icon {filter:brightness(0) invert(79%) sepia(16%) saturate(677%) hue-rotate(290deg)}
 .device:hover {background:color-mix(in srgb,var(--soft) 68%,var(--paper))}
 .device:has(.pick-device [aria-pressed=true]) {background:color-mix(in srgb,var(--tint) 54%,transparent)}
 .device:has(.pick-device [aria-pressed=true]) .inventory-row {background:transparent}
