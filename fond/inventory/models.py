@@ -23,6 +23,10 @@ class Member(AbstractUser):
     role = models.CharField(max_length=10, choices=Role, default=Role.STUDENT)
     labs = models.ManyToManyField(Lab, blank=True)
     name = models.CharField(max_length=100)
+    favorite_assets = models.ManyToManyField(
+        "Asset", blank=True, related_name="saved_by"
+    )
+    favorite_kits = models.ManyToManyField("Kit", blank=True, related_name="saved_by")
 
     @property
     def employee(self):
@@ -236,4 +240,81 @@ class Watch(models.Model):
             models.UniqueConstraint(
                 fields=["user", "item_key", "start", "end"], name="watch_unique_window"
             ),
+        ]
+
+
+class Extension(models.Model):
+    class State(models.TextChoices):
+        PENDING = "pending", "На согласовании"
+        APPROVED = "approved", "Согласовано"
+        DECLINED = "declined", "Отклонено"
+        CANCELED = "canceled", "Отменено"
+
+    booking = models.ForeignKey(
+        Booking, related_name="extensions", on_delete=models.CASCADE
+    )
+    original_end = models.DateTimeField()
+    requested_end = models.DateTimeField()
+    reason = models.CharField(max_length=400, blank=True)
+    created = models.DateTimeField(default=timezone.now)
+    state = models.CharField(max_length=12, choices=State, default=State.PENDING)
+    decided = models.DateTimeField(null=True)
+    reviewer = models.ForeignKey(Member, null=True, on_delete=models.PROTECT)
+    note = models.CharField(max_length=400, blank=True)
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["booking"],
+                condition=models.Q(state="pending"),
+                name="single_pending_extension",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(requested_end__gt=models.F("original_end")),
+                name="extension_adds_time",
+            ),
+        ]
+
+
+class Notification(models.Model):
+    class Kind(models.TextChoices):
+        APPROVED = "approved", "Заявка согласована"
+        DECLINED = "declined", "Заявка отклонена"
+        CANCELED = "canceled", "Бронь отменена"
+        DUE = "due", "Скоро возврат"
+        LATE = "late", "Срок возврата прошёл"
+        REPLY = "reply", "Ответ на обращение"
+        QUESTION = "question", "Сообщение студента"
+        EXTEND = "extend", "Запрос на продление"
+        EXTENDED = "extended", "Срок возврата продлён"
+        REFUSED = "refused", "Продление отклонено"
+
+    recipient = models.ForeignKey(
+        Member, related_name="notifications", on_delete=models.CASCADE
+    )
+    # Staff inbox entries disappear if access to the laboratory is revoked.
+    staff_lab = models.ForeignKey(Lab, null=True, on_delete=models.CASCADE)
+    booking = models.ForeignKey(Booking, null=True, on_delete=models.CASCADE)
+    ticket = models.ForeignKey(Ticket, null=True, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=12, choices=Kind)
+    text = models.TextField()
+    visible_at = models.DateTimeField(default=timezone.now)
+    read_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-visible_at", "-pk"]
+        indexes = [
+            models.Index(
+                fields=["recipient", "read_at", "visible_at"], name="personal_inbox"
+            )
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(booking__isnull=False, ticket__isnull=True)
+                    | models.Q(ticket__isnull=False, booking__isnull=True)
+                ),
+                name="notification_one_target",
+            )
         ]

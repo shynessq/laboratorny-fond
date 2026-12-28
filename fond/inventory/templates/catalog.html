@@ -3,6 +3,7 @@
 {% block content %}
 <header class="pagehead"><div><h1>Каталог оборудования</h1></div>
 {% if user.employee %}<div class="catalog-actions"><a class="button" href="{% url 'kits' %}">{% icon 'layers' %}Комплекты</a><a class="button primary" href="{% url 'asset-new' %}">{% icon 'plus' %}Добавить прибор</a></div>{% else %}<a class="button calendar-shortcut" href="{% url 'calendar' %}">{% icon 'calendar-days' %}Открыть календарь</a>{% endif %}</header>
+{% if not user.employee %}{% include 'student-links.html' %}{% endif %}
 <form class="filterbar catalog-filters" method="get">
 <div class="search-line"><label class="search">{% icon 'search' %}<input name="q" maxlength="160" value="{{ term }}" aria-label="Поиск прибора" placeholder="Название или номер"></label><button class="primary">Найти</button></div><div class="pickers">
 <label><span class="sr">Лаборатория</span><select name="lab"><option value="">Все лаборатории</option>{% for l in labs %}<option {% if l.pk|stringformat:"s" == lab_id %}selected{% endif %} value="{{ l.pk }}">{{ l.room }} · {{ l.title }}</option>{% endfor %}</select></label>
@@ -15,6 +16,6 @@
 <span class="item-title"><strong>{{ a.title }}</strong><small>{{ a.model }}</small></span>
 <code>{{ a.code }}</code><span class="room">{{ a.lab.room }}<small>{{ a.lab.title }}</small></span>
 <span class="state">{% badge a.display_status %}</span><span class="go">{% icon 'chevron-right' %}</span></a>
-{% if not user.employee %}{% include 'toggle.html' with item=a %}</div>{% endif %}
+{% if not user.employee %}{% include 'bookmark.html' with object=a saved=a.saved %}{% include 'toggle.html' with item=a %}</div>{% endif %}
 {% empty %}<p class="empty">Таких приборов нет. <a href="{% url 'catalog' %}">Показать весь каталог</a></p>{% endfor %}
 {% include 'pager.html' with page=assets anchor='devices' %}</section>{% if not user.employee %}</div>{% endif %}{% endblock %}

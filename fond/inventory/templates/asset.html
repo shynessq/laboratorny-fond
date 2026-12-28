@@ -2,7 +2,7 @@
 {% block title %}{{ item.code }} · {{ item.title }}{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'catalog' %}">{% icon 'arrow-left' %}Каталог</a>
-<header class="pagehead asset-head"><div class="object-meta"><code>{{ item.code }}</code>{% badge display_status %}</div>
+<header class="pagehead asset-head"><div class="object-meta"><code>{{ item.code }}</code>{% badge display_status %}{% if not user.employee %}{% include 'bookmark.html' with object=item %}{% endif %}</div>
 <h1>{{ item.title }} <span>{{ item.model }}</span></h1><p>{% icon 'map-pin' %}{{ item.lab }}</p>{% if not user.employee %}<div class="asset-pick">{% include 'toggle.html' with detailed=True %}{% if selection %}<a href="{% url 'checkout' %}">Мой комплект · {{ selection|length }}</a>{% endif %}</div>{% endif %}</header>
 <div class="asset-layout"><div class="reserve-column">
 <section class="sheet availability" id="schedule"><header class="section-title"><h2>Доступное время</h2><span class="tz">МСК</span></header>

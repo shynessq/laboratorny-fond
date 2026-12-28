@@ -1,7 +1,7 @@
 from django.urls import path
 
+from . import inbox, live, personal
 from . import kit_views as kits
-from . import live
 from . import views as v
 
 urlpatterns = [
@@ -9,6 +9,17 @@ urlpatterns = [
     path("login/", v.entry, name="login"),
     path("register/", v.entry, {"register": True}, name="register"),
     path("logout/", v.signout, name="logout"),
+    path("my/", personal.my_devices, name="my-devices"),
+    path("favorites/", personal.favorites, name="favorites"),
+    path(
+        "favorites/equipment/<uuid:asset_id>/",
+        personal.save_favorite,
+        name="favorite-asset",
+    ),
+    path("favorites/kits/<int:kit_id>/", personal.save_favorite, name="favorite-kit"),
+    path("notifications/", inbox.center, name="notifications"),
+    path("notifications/read/", inbox.read_notice, name="read-all"),
+    path("notifications/<int:pk>/open/", inbox.read_notice, name="read-notice"),
     path("calendar/", live.calendar, name="calendar"),
     path("calendar/action/", live.calendar_action, name="calendar-action"),
     path("calendar/compare/", live.compare, name="compare"),

@@ -3,10 +3,12 @@
   if (!root) return;
   const sync = root.querySelector("[data-sync]");
   const calendar = root.querySelector(".planner");
+  const loans = root.querySelector("#current-loans");
   const toast = root.querySelector("[data-watch-toast]");
   const waiting = root.querySelector("[data-watch-list]");
-  if (!calendar && !toast) return;
-  const url = root.dataset.updates + (calendar ? "?calendar=1" : waiting ? "?waiting=1" : "");
+  const bell = document.querySelector("[data-unread]");
+  if (!calendar && !toast && !bell) return;
+  const url = root.dataset.updates + (calendar || loans ? "?calendar=1" : waiting ? "?waiting=1" : "");
   const key = "fund.ready." + root.dataset.owner;
   const load = () => {
     try { return JSON.parse(sessionStorage.getItem(key) || "[]"); } catch { return []; }
@@ -19,6 +21,13 @@
   toast?.querySelector("button").addEventListener("click", () => { toast.hidden = true; });
 
   function notifications(data) {
+    if (bell) {
+      bell.hidden = !data.unread;
+      bell.textContent = data.unread > 99 ? "99+" : data.unread;
+      bell.closest("a").setAttribute("aria-label",data.unread ? "Уведомления, непрочитанных "+data.unread : "Уведомления");
+      const news = root.querySelector("[data-inbox-changed]");
+      if (news) news.hidden = Number(news.dataset.inboxChanged) === data.unread;
+    }
     const ids = data.available.map(a => a.id);
     for (const badge of document.querySelectorAll("[data-ready-count]")) {
       badge.hidden = !ids.length;
@@ -56,6 +65,29 @@
     signature = next;
   }
 
+  async function refreshLoans(data) {
+    if (loans.dataset.version === data.version) return;
+    const response = await fetch(location.href,{cache:"no-store",signal:AbortSignal.timeout(12000)});
+    if (!response.ok || response.redirected) throw Error();
+    const doc = new DOMParser().parseFromString(await response.text(),"text/html");
+    const fresh = doc.getElementById("current-loans");
+    if (!fresh || fresh.closest("[data-owner]").dataset.owner!==root.dataset.owner) return;
+    const active = document.activeElement;
+    const id = active.closest("[data-loan]")?.dataset.loan;
+    const link = active.getAttribute("href");
+    for (const opened of loans.querySelectorAll("[data-loan] details[open]")) {
+      const row = fresh.querySelector('[data-loan="'+opened.closest("[data-loan]").dataset.loan+'"] details');
+      if (row) row.open = true;
+    }
+    loans.replaceChildren(...fresh.childNodes);
+    loans.dataset.version = fresh.dataset.version;
+    if (id) {
+      const row = loans.querySelector('[data-loan="'+id+'"]');
+      const control = link ? [...(row?.querySelectorAll("a") || [])].find(a=>a.getAttribute("href")===link) : row?.querySelector("summary");
+      control?.focus({preventScroll:true});
+    }
+  }
+
   function report(text, failed) {
     if (!sync) return;
     sync.querySelector("span").textContent = text;
@@ -75,6 +107,7 @@
         return;
       }
       notifications(data);
+      if (loans) await refreshLoans(data);
       if (waiting) await refreshList(data, force);
       if (calendar) await window.refreshCalendar(data,force);
       report("Обновлено в " + data.now.slice(11),false);
@@ -82,7 +115,7 @@
       report("Нет связи · повторить",true);
     } finally {
       pending=false;
-      timer=setTimeout(tick,calendar || waiting ? 5000 : 12000);
+      timer=setTimeout(tick,calendar || waiting || loans ? 5000 : 12000);
     }
   }
   document.querySelector("[data-watch-set]")?.addEventListener("click", event => {

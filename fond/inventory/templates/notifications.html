@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% load fund_ui %}
+{% block title %}Уведомления{% endblock %}
+{% block content %}
+<div class="inbox-page">
+  <header class="pagehead personal-head"><h1>Уведомления</h1>
+  {% if unread_count %}<form action="{% url 'read-all' %}" method="post">{% csrf_token %}<button>{% icon 'check-check' %}Прочитать все</button></form>{% endif %}</header>
+  <nav class="student-links" aria-label="Показать уведомления">
+    <a href="{% url 'notifications' %}" {% if not only_new %}aria-current="page"{% endif %}>Все</a>
+    <a href="?show=new" {% if only_new %}aria-current="page"{% endif %}>Непрочитанные <span>{{ unread_count }}</span></a>
+    {% if not user.employee %}<a class="next-return" href="{% url 'waiting' %}">{% icon 'clock-3' %}Лист ожидания <span data-ready-count hidden></span></a>{% endif %}
+  </nav>
+  <a class="inbox-refresh" hidden data-inbox-changed="{{ unread_count }}" href="{% url 'notifications' %}">{% icon 'refresh-cw' %}Список изменился. Обновить</a>
+  <section id="inbox" aria-label="События">
+    {% for n in page %}
+    {% ifchanged n.visible_at|date:'Y-m-d' %}<h2 class="inbox-day">{{ n.visible_at|date:"j E Y" }}</h2>{% endifchanged %}
+    <form method="post" action="{% url 'read-notice' n.pk %}" class="inbox-entry{% if not n.read_at %} unread{% endif %}">
+      {% csrf_token %}
+      <button>
+        <span class="notice-symbol {{ n.kind }}">{% icon n.icon %}</span>
+        <span class="notice-text">
+          <strong>{% if not n.read_at %}<span class="sr">Не прочитано. </span>{% endif %}{{ n.get_kind_display }}</strong>
+          <span>{% if n.ticket_id %}{{ n.ticket.number }} · {{ n.ticket.subject }}{% else %}{{ n.booking.number }} · {{ n.booking.summary }}{% endif %}</span>
+          {% if n.text %}<small>{{ n.text }}</small>{% endif %}
+        </span>
+        <time datetime="{{ n.visible_at|date:'c' }}">{{ n.visible_at|date:"H:i" }}</time>
+        {% icon 'chevron-right' %}
+      </button>
+    </form>
+    {% empty %}
+    <div class="personal-empty">{% icon 'inbox' %}{% if only_new %}<h2>Всё прочитано</h2><a href="{% url 'notifications' %}">Все уведомления</a>{% else %}<h2>Пока нет уведомлений</h2><p>{% if user.employee %}Здесь появятся запросы на продление и сообщения студентов.{% else %}Здесь появятся решения по заявкам, напоминания о возврате и ответы лаборатории.{% endif %}</p>{% endif %}</div>
+    {% endfor %}
+    {% include 'pager.html' with anchor='inbox' %}
+  </section>
+</div>
+{% endblock %}

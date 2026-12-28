@@ -1,0 +1,56 @@
+{% load fund_ui %}
+{% if pending_extension or not user.employee %}
+<div class="extension-panel{% if user.employee %} review{% endif %}">
+  {% if pending_extension %}
+    <h2>Запрос на продление</h2>
+    <div class="extension-dates">
+      <div><small>Текущий срок</small><strong>{{ b.end|date:"j E, H:i" }}</strong></div>
+      {% icon 'arrow-right' %}
+      <div><small>Новый срок</small><strong>{{ pending_extension.requested_end|date:"j E, H:i" }}</strong></div>
+    </div>
+    {% if pending_extension.reason %}<p>{{ pending_extension.reason }}</p>{% endif %}
+    {% if extension_expired %}<p class="extension-warning">Запрошенный срок уже прошёл.</p>
+    {% elif extension_conflict %}<p class="extension-warning">Следующая бронь начинается {{ extension_limit|date:"j E в H:i" }}. Это время уже недоступно.</p>
+    {% elif user.employee %}<p>{% if extension_limit %}Следующая бронь — {{ extension_limit|date:"j E в H:i" }}.{% else %}Других броней на это время нет.{% endif %}</p>
+    {% else %}<p>До согласования действует прежний срок возврата.</p>{% endif %}
+    {% if user.employee %}
+    <form method="post" action="#actions">{% csrf_token %}<input type="hidden" name="extension" value="{{ pending_extension.pk }}">
+      <button class="primary" name="action" value="approve-extension" {% if extension_conflict or extension_expired %}disabled{% endif %}>Согласовать продление</button>
+    </form>
+    <details {% if submitted.action == 'decline-extension' %}open{% endif %}><summary>Отказать в продлении</summary>
+      <form method="post" action="#actions">{% csrf_token %}<input type="hidden" name="extension" value="{{ pending_extension.pk }}">
+        <label>Причина отказа<textarea required maxlength="400" name="decision_note" rows="2">{{ submitted.decision_note }}</textarea></label>
+        <button name="action" value="decline-extension">Подтвердить отказ</button>
+      </form>
+    </details>
+    {% else %}
+    <form method="post" action="#actions">{% csrf_token %}<input type="hidden" name="extension" value="{{ pending_extension.pk }}">
+      <button name="action" value="withdraw-extension">Отозвать запрос</button>
+    </form>
+    {% endif %}
+  {% else %}
+    <h2>Продлить срок возврата</h2>
+    <p>Текущий срок — <strong>{{ b.end|date:"j E в H:i" }}</strong>. Пункт возврата — {{ b.asset.lab.room }}.</p>
+    {% if extension_conflict %}
+      <p class="extension-warning">Продление недоступно. Следующая бронь начинается {{ extension_limit|date:"j E в H:i" }}.</p>
+      <a href="{% url 'ticket-new' %}?booking={{ b.pk }}">Написать в лабораторию</a>
+    {% else %}
+      <form method="post" action="#actions" class="extension-form">
+        {% csrf_token %}<input type="hidden" name="original" value="{{ b.end|date:'Y-m-d\TH:i' }}">
+        <label>Новый срок · МСК
+          <input type="datetime-local" name="until" required min="{{ extension_min|date:'Y-m-d\TH:i' }}" {% if extension_limit %}max="{{ extension_limit|date:'Y-m-d\TH:i' }}"{% endif %}
+            value="{% if submitted.until %}{{ submitted.until }}{% else %}{{ extension_initial|date:'Y-m-d\TH:i' }}{% endif %}">
+        </label>
+        <div class="extend-presets">
+          {% for label, stamp in extension_choices %}<button type="button" data-until="{{ stamp|date:'Y-m-d\TH:i' }}">{{ label }}</button>{% endfor %}
+          {% if extension_limit %}<button type="button" data-until="{{ extension_limit|date:'Y-m-d\TH:i' }}">До следующей брони</button>{% endif %}
+        </div>
+        {% if extension_limit %}<small>Можно продлить до {{ extension_limit|date:"j E, H:i" }}. Дальше прибор забронирован.</small>{% endif %}
+        <label>Комментарий <span>· необязательно</span><textarea rows="2" name="reason" maxlength="400" placeholder="Например, нужно закончить измерения">{{ submitted.reason }}</textarea></label>
+        <button class="primary" name="action" value="extend">Запросить продление</button>
+        <small>{% if b.bundle_name %}Запрос действует для всего комплекта. {% endif %}Срок изменится после согласования.</small>
+      </form>
+    {% endif %}
+  {% endif %}
+</div>
+{% endif %}

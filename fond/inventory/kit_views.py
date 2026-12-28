@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Case, When
+from django.db.models import Case, Exists, OuterRef, When
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -69,7 +69,13 @@ def time_filter(params):
 
 def visible_kits(user):
     rows = presets_for(user)
-    return rows if user.employee else rows.filter(active=True)
+    return (
+        rows
+        if user.employee
+        else rows.filter(active=True).annotate(
+            saved=Exists(user.favorite_kits.filter(pk=OuterRef("pk")))
+        )
+    )
 
 
 @login_required

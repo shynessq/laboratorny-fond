@@ -9,7 +9,7 @@
       <button type="button" class="plain sync-state" data-sync title="Обновить расписание" hidden>{% icon 'refresh-cw' %}<span>Обновляем</span></button>
     </div>
     <div class="calendar-tools">
-      {% if not user.employee %}<a class="calendar-wait" href="{% url 'waiting' %}" aria-label="Лист ожидания">{% icon 'bell' %}<span>Лист ожидания</span><b data-ready-count hidden></b></a>{% endif %}
+      {% if not user.employee %}<a class="calendar-wait" href="{% url 'waiting' %}" aria-label="Лист ожидания">{% icon 'clock-3' %}<span>Лист ожидания</span><b data-ready-count hidden></b></a>{% endif %}
       <nav class="view-toggle" aria-label="Вид календаря">
         <a href="{% querystring view='day' %}" {% if by_date %}aria-current="page"{% endif %}>Месяц</a>
         <a href="{% querystring view='hours' %}" {% if day_view and not by_date %}aria-current="page"{% endif %}>По часам</a>

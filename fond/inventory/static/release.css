@@ -43,8 +43,8 @@
 .device .pick-device [aria-pressed=true]::before {background:var(--action)}
 .device .pick-device [aria-pressed=true]:hover::before {background:var(--hover)}
 .device:hover {background:color-mix(in srgb,var(--soft) 68%,var(--paper))}
-.device:has([aria-pressed=true]) {background:color-mix(in srgb,var(--tint) 54%,transparent)}
-.device:has([aria-pressed=true]) .inventory-row {background:transparent}
+.device:has(.pick-device [aria-pressed=true]) {background:color-mix(in srgb,var(--tint) 54%,transparent)}
+.device:has(.pick-device [aria-pressed=true]) .inventory-row {background:transparent}
 .chosen-list p a {text-decoration:none;color:var(--muted)}
 .chosen-list p a:hover {text-decoration:underline}
 .device .go,.mobile-selection,.mobile-chosen {display:none}

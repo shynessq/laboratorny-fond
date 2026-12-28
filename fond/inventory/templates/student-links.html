@@ -1,0 +1,7 @@
+{% load fund_ui %}
+<nav class="student-links" aria-label="Личные разделы">
+  <a href="{% url 'catalog' %}" {% if request.resolver_match.url_name == 'catalog' %}aria-current="page"{% endif %}>{% icon 'boxes' %}Каталог</a>
+  <a href="{% url 'my-devices' %}" {% if request.resolver_match.url_name == 'my-devices' %}aria-current="page"{% endif %}>{% icon 'package-open' %}Мои приборы{% if loan_count %}<span>{{ loan_count }}</span>{% endif %}</a>
+  <a href="{% url 'favorites' %}" {% if request.resolver_match.url_name == 'favorites' %}aria-current="page"{% endif %}>{% icon 'bookmark' %}Избранное<span data-saved-count {% if not saved_count %}hidden{% endif %}>{{ saved_count }}</span></a>
+  {% if first_due and request.resolver_match.url_name == 'catalog' %}<a class="next-return{% if is_late %} overdue{% endif %}" href="{% url 'my-devices' %}">{% icon 'clock-3' %}{% if is_late %}Срок возврата прошёл{% else %}Ближайший возврат{% endif %} · {{ first_due|date:"j E, H:i" }}</a>{% endif %}
+</nav>

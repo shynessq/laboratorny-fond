@@ -1,0 +1,43 @@
+{% extends 'base.html' %}{% load fund_ui %}
+{% block title %}Избранное{% endblock %}
+{% block content %}
+<header class="pagehead personal-head"><h1>Избранное</h1><a class="button" href="{% url 'kits' %}">{% icon 'layers' %}Готовые комплекты</a></header>
+{% include 'student-links.html' %}
+{% if saved_count or term %}
+<form class="filters saved-search" method="get">
+  <label class="search">{% icon 'search' %}<input type="search" name="q" value="{{ term }}" maxlength="160" placeholder="Поиск в избранном" aria-label="Поиск в избранном"></label>
+  <button type="submit" class="primary">Найти</button>
+  {% if term %}<a href="{% url 'favorites' %}">Сбросить</a>{% endif %}
+</form>
+{% endif %}
+{% if assets %}
+<section class="saved-list" id="devices">
+  <h2>Приборы <small>{{ assets.paginator.count }}</small></h2>
+  {% for a in assets %}<article class="saved-row">
+    <a class="saved-object" href="{% url 'asset' a.pk %}"><strong>{{ a.title }} {{ a.model }}</strong><small>{{ a.code }} · {{ a.lab.room }} · {{ a.lab.title }}</small></a>
+    <span class="saved-status">{% badge a.display_status %}</span>
+    <a class="button" href="{% url 'calendar' %}?asset={{ a.pk }}">{% icon 'calendar-days' %}Расписание</a>
+    {% include 'bookmark.html' with object=a saved=True %}
+  </article>{% endfor %}
+  {% if assets.has_other_pages %}<nav class="kit-pages">{% if assets.has_previous %}<a href="{% querystring devices=assets.previous_page_number %}#devices">Назад</a>{% endif %}{{ assets.number }} из {{ assets.paginator.num_pages }}{% if assets.has_next %}<a href="{% querystring devices=assets.next_page_number %}#devices">Дальше</a>{% endif %}</nav>{% endif %}
+</section>
+{% endif %}
+{% if kits %}
+<section class="saved-list" id="sets">
+  <h2>Комплекты <small>{{ kits.paginator.count }}</small></h2>
+  {% for kit in kits %}<article class="saved-row">
+    <a class="saved-object" href="{% url 'kit-contents' kit.pk %}"><strong>{{ kit.title }}</strong><small>{{ kit.lab.room }} · Приборов в комплекте — {{ kit.size }}</small></a>
+    <span class="saved-status">{% if kit.blocked %}{% badge 'Занят' %}{% else %}{% badge 'Свободен сейчас' %}{% endif %}</span>
+    {% include 'kit-action.html' %}
+    {% include 'bookmark.html' with object=kit is_kit=True saved=True %}
+  </article>{% endfor %}
+  {% if kits.has_other_pages %}<nav class="kit-pages">{% if kits.has_previous %}<a href="{% querystring sets=kits.previous_page_number %}#sets">Назад</a>{% endif %}{{ kits.number }} из {{ kits.paginator.num_pages }}{% if kits.has_next %}<a href="{% querystring sets=kits.next_page_number %}#sets">Дальше</a>{% endif %}</nav>{% endif %}
+</section>
+{% endif %}
+{% if not assets and not kits %}
+<section class="personal-empty">{% icon 'bookmark' %}
+{% if term %}<h2>Ничего не найдено</h2><a href="{% url 'favorites' %}">Показать всё избранное</a>
+{% else %}<h2>Сохраните нужное под рукой</h2><p>Нажмите на закладку рядом с прибором или готовым комплектом.</p><a class="button" href="{% url 'catalog' %}">Открыть каталог {% icon 'arrow-right' %}</a>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

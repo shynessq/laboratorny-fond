@@ -30,6 +30,7 @@ from .bundles import book_items, check_lab, selection_for
 from .date_panel import date_panel
 from .domain import assets_for, bookings_for, log
 from .forms import BookingForm
+from .inbox import visible
 from .models import Booking, Event, Work
 from .planner import planner
 from .waiting import fulfilled, subscribe, watch_rows
@@ -439,6 +440,7 @@ def updates(request):
         {
             "version": revision(request.user) if "calendar" in request.GET else "",
             "owner": request.user.pk,
+            "unread": visible(request.user).filter(read_at=None).count(),
             "now": stamp(clock()),
             "watching": [w.pk for w in rows],
             "blocked": [w.blocked for w in rows] if "waiting" in request.GET else [],

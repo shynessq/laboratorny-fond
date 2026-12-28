@@ -2,7 +2,7 @@
 {% block title %}{{ kit.title }}{% endblock %}
 {% block content %}
 <a class="back" href="{% url 'kits' %}{% querystring member=None part=None %}#kit-{{ kit.pk }}">{% icon 'arrow-left' %}Готовые комплекты</a>
-<header class="pagehead"><div><h1>{{ kit.title }}</h1><p>{{ kit.lab }}{% if window %} · {{ day|date:"j E" }} · {{ start_time }}–{{ end_time }} МСК{% endif %}</p></div>
+<header class="pagehead"><div><div class="saved-kit-title"><h1>{{ kit.title }}</h1>{% if not user.employee %}{% include 'bookmark.html' with object=kit is_kit=True saved=kit.saved %}{% endif %}</div><p>{{ kit.lab }}{% if window %} · {{ day|date:"j E" }} · {{ start_time }}–{{ end_time }} МСК{% endif %}</p></div>
 {% include 'kit-action.html' %}</header>
 <form class="filters" method="get">
 {% for name,value in request.GET.items %}{% if name != 'member' and name != 'part' %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}

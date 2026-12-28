@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Exists, OuterRef, Prefetch
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -29,11 +29,14 @@ from .domain import (
     tickets_for,
     unavailable,
 )
+from .extensions import change_extension, extension_info
 from .finder import PAGE_ITEMS, STATUSES, by_lab, find_assets, with_status
 from .forms import AssetForm, BookingForm, LabForm, SignIn, SignUp, TicketForm
+from .inbox import on_message
 from .kit_views import tray
 from .live import movable
-from .models import Asset, Member, Reply, Work
+from .models import Asset, Extension, Member, Reply, Work
+from .personal import shortcuts
 from .waiting import fulfilled
 
 
@@ -83,7 +86,13 @@ def signout(request):
 
 @login_required
 def home(request):
-    return redirect("bookings" if request.user.employee else "catalog")
+    if request.user.employee:
+        return redirect("bookings")
+    return redirect(
+        "my-devices"
+        if request.user.booking_set.filter(state=S.OUT).exists()
+        else "catalog"
+    )
 
 
 @login_required
@@ -92,6 +101,10 @@ def catalog(request):
     lab_id = request.GET.get("lab", "")
     rows = by_lab(assets_for(request.user), lab_id)
     rows = with_status(find_assets(rows, term, storage=request.user.employee))
+    if not request.user.employee:
+        rows = rows.annotate(
+            saved=Exists(request.user.favorite_assets.filter(pk=OuterRef("pk")))
+        )
     status = request.GET.get("status", "")
     if status in STATUSES:
         rows = rows.filter(display_status=status)
@@ -104,6 +117,7 @@ def catalog(request):
         {
             **tray(request.user),
             "assets": page,
+            **shortcuts(request.user),
             "labs": labs_for(request.user),
             "term": term,
             "lab_id": lab_id,
@@ -152,6 +166,8 @@ def render_asset(request, asset, form=None, work_error=None):
         {
             **tray(request.user),
             "item": asset,
+            "saved": not request.user.employee
+            and request.user.favorite_assets.filter(pk=asset.pk).exists(),
             "display_status": current_status(asset, now),
             "form": form,
             "cal": schedule,
@@ -247,6 +263,13 @@ def bookings(request):
     rows = (
         bookings_for(request.user)
         .filter(parent=None)
+        .annotate(
+            extending=Exists(
+                Extension.objects.filter(
+                    booking=OuterRef("pk"), state=Extension.State.PENDING
+                )
+            )
+        )
         .prefetch_related("companions__asset")
     )
     if request.GET.get("q"):
@@ -269,6 +292,7 @@ def bookings(request):
     states = [
         ("current", "Текущие"),
         ("wait", "На согласовании"),
+        ("extensions", "Продления"),
         ("ready", "Согласованы"),
         ("out", "На руках"),
         ("late", "Просрочены"),
@@ -279,6 +303,8 @@ def bookings(request):
         selected = "current"
 
     def matches(r, k):
+        if k == "extensions":
+            return r.extending
         if k == "current":
             return r.state in (S.WAIT, S.READY, S.OUT) and r.label != "Срок истёк"
         if k == "late":
@@ -293,7 +319,11 @@ def bookings(request):
         priority = {S.WAIT: 1, S.READY: 2, S.OUT: 3}
         rows.sort(
             key=lambda b: (
-                0 if b.label == "Просрочено" else priority.get(b.state, 4),
+                0
+                if b.label == "Просрочено"
+                else 1
+                if b.extending
+                else priority.get(b.state, 4),
                 b.end,
                 b.pk,
             )
@@ -321,21 +351,34 @@ def booking_detail(request, pk):
     error = None
     if request.method == "POST":
         try:
-            apply_booking(request.user, b.pk, request.POST.get("action"), request.POST)
+            action = request.POST.get("action", "")
+            if action in {
+                "extend",
+                "withdraw-extension",
+                "approve-extension",
+                "decline-extension",
+            }:
+                result = change_extension(request.user, b.pk, action, request.POST)
+            else:
+                apply_booking(request.user, b.pk, action, request.POST)
+                result = "Изменения сохранены."
         except ValidationError as err:
             error = err.messages[0]
             b.refresh_from_db()
         else:
-            messages.success(request, "Изменения сохранены.")
+            messages.success(request, result)
             return redirect("booking", pk)
     lines = (
         [b, *b.companions.select_related("asset").order_by("asset__code")]
         if b.bundle_name
         else [b]
     )
+    handover_error = error and request.POST.get("action") in ("issue", "return")
     for line in lines:
         line.checked_parts = (
-            request.POST.getlist(f"kit_{line.pk}") if error else line.issued_kit
+            request.POST.getlist(f"kit_{line.pk}")
+            if handover_error
+            else line.issued_kit
         )
         line.checked_code = request.POST.get(f"code_{line.pk}") == line.asset.code
         line.damage = request.POST.get(f"result_{line.pk}") == "defect"
@@ -346,13 +389,16 @@ def booking_detail(request, pk):
         {
             "b": b,
             "can_move": movable(b, request.user),
+            **extension_info(b, lines),
             "lines": lines,
             **(tray(request.user) if b.bundle_name else {}),
             "events": b.events.select_related("author"),
             "nav": "bookings",
             "error": error,
             "submitted": request.POST,
-            "selected_kit": request.POST.getlist("kit") if error else b.issued_kit,
+            "selected_kit": request.POST.getlist("kit")
+            if handover_error
+            else b.issued_kit,
         },
     )
 
@@ -468,6 +514,7 @@ def ticket_new(request):
             Reply.objects.create(
                 ticket=ticket, author=request.user, body=form.cleaned_data["body"]
             )
+            on_message(ticket, request.user, form.cleaned_data["body"])
         return redirect("ticket", ticket.pk)
     return render(
         request,
@@ -519,6 +566,7 @@ def ticket_detail(request, pk):
                     )
                 else:
                     Reply.objects.create(ticket=ticket, author=request.user, body=body)
+                    on_message(ticket, request.user, body)
             if not reply_error:
                 ticket.updated = timezone.now()
                 ticket.save()

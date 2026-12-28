@@ -5,7 +5,8 @@ from django.utils import timezone
 from django.utils.datastructures import MultiValueDict
 
 from .availability import unavailable
-from .models import Asset, Booking, Event, Lab, Ticket, Work
+from .inbox import on_booking
+from .models import Asset, Booking, Event, Extension, Lab, Ticket, Work
 
 S = Booking.State
 
@@ -49,8 +50,6 @@ def log(user, asset, text, booking=None):
 def apply_booking(user, booking_id, action, data):
     b = bookings_for(user).get(pk=booking_id, parent__isnull=True)
     now = timezone.now()
-    if not b.bundle_name:
-        return _transition(user, b, action, data, now)
     group = [b, *b.companions.select_related("asset__lab").order_by("pk")]
     for item in group:
         if (item.asset.lab_id, item.user_id, item.start, item.end, item.state) != (
@@ -65,7 +64,7 @@ def apply_booking(user, booking_id, action, data):
             )
     for item in group:
         row = data
-        if action in ("issue", "return"):
+        if b.bundle_name and action in ("issue", "return"):
             row = MultiValueDict()
             for field in ("kit", "code", "result", "note"):
                 row.setlist(field, data.getlist(f"{field}_{item.pk}"))
@@ -74,6 +73,14 @@ def apply_booking(user, booking_id, action, data):
             _transition(user, item, action, row, now)
         except ValidationError as error:
             raise ValidationError(f"{item.asset.code} · {error.messages[0]}") from error
+    if action == "return":
+        b.extensions.filter(state=Extension.State.PENDING).update(
+            state=Extension.State.CANCELED,
+            decided=now,
+            reviewer=user,
+            note="Оборудование возвращено",
+        )
+    on_booking(b, action, data.get("note", "").strip(), now)
     return b
 
 

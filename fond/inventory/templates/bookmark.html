@@ -1,0 +1,10 @@
+{% load fund_ui %}
+<form class="bookmark" action="{% if is_kit %}{% url 'favorite-kit' object.pk %}{% else %}{% url 'favorite-asset' object.pk %}{% endif %}" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button type="submit" class="plain" name="save" value="{% if saved %}0{% else %}1{% endif %}" aria-pressed="{{ saved|yesno:'true,false' }}"
+          data-label="{{ object.code|default:object.title }}" title="{% if saved %}Убрать из избранного{% else %}В избранное{% endif %}"
+          aria-label="{% if saved %}Убрать из избранного{% else %}В избранное{% endif %} · {{ object.code|default:object.title }}">
+    {% icon 'bookmark' %}{% icon 'bookmark-check' %}
+  </button>
+</form>

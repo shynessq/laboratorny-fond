@@ -10,6 +10,8 @@
 <script defer src="{% static 'release.js' %}"></script>
 {% if user.is_authenticated %}
 <link rel="stylesheet" href="{% static 'waiting.css' %}">
+<link rel="stylesheet" href="{% static 'personal.css' %}">
+<script defer src="{% static 'personal.js' %}"></script>
 <script defer src="{% static 'updates.js' %}"></script>
 {% endif %}
 {% block extra_head %}{% endblock %}
@@ -28,12 +30,15 @@
   <div class="mast-tools">
     {% include 'theme-switch.html' %}
     {% if user.is_authenticated %}
+    <a class="inbox-link" href="{% url 'notifications' %}" aria-label="Уведомления" title="Уведомления" {% if nav == 'notifications' %}aria-current="page"{% endif %}>{% icon 'bell' %}<span data-unread {% if not unread_count %}hidden{% endif %}>{{ unread_count }}</span></a>
     <details class="drop account">
       <summary aria-label="Меню профиля"><span class="avatar">{{ user.name|first }}</span><span class="account-name">{{ user.name }}<small>{{ user.get_role_display }}</small></span>{% icon 'chevron-down' %}</summary>
       <div class="popup profile">
         <strong>{{ user.name }}</strong><small>{{ user.get_role_display }}</small>
-        {% if not user.employee %}<a href="{% url 'checkout' %}">{% icon 'layers' %}Комплекты</a>
-        <a href="{% url 'waiting' %}">{% icon 'bell' %}Лист ожидания <span data-ready-count hidden></span></a>{% endif %}
+        {% if not user.employee %}<a href="{% url 'my-devices' %}">{% icon 'package-open' %}Мои приборы</a>
+        <a href="{% url 'favorites' %}">{% icon 'bookmark' %}Избранное</a>
+        <a href="{% url 'checkout' %}">{% icon 'layers' %}Комплекты</a>
+        <a href="{% url 'waiting' %}">{% icon 'clock-3' %}Лист ожидания <span data-ready-count hidden></span></a>{% endif %}
         <a href="{% url 'tickets' %}" {% if nav == 'tickets' %}aria-current="page"{% endif %}>{% icon 'messages-square' %}Обращения</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">{% icon 'log-out' %}Выйти</button></form>
       </div>

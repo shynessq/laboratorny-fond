@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% load fund_ui %}
+{% block title %}Мои приборы{% endblock %}
+{% block content %}
+<header class="pagehead personal-head"><h1>Мои приборы</h1>
+<a class="button" href="{% url 'bookings' %}?state=history">{% icon 'history' %}<span>История<span class="history-qualifier"> заявок</span></span></a></header>
+<div id="current-loans" data-version="{{ version }}">
+{% include 'student-links.html' %}
+{% if loans %}
+<div class="loan-caption"><h2>На руках <small>{{ loan_count }}</small></h2><span>Время московское</span></div>
+<div class="loan-list">
+{% for b in loans %}
+<article class="loan" data-loan="{{ b.pk }}">
+  <div class="loan-info">
+    <a class="loan-reference" href="{% url 'booking' b.pk %}">{{ b.number }} {% icon 'chevron-right' %}</a>
+    <h3><a href="{% url 'booking' b.pk %}">{{ b.summary }}</a></h3>
+    <p>{% if b.bundle_name %}Приборов · {{ b.parts_list|length }}{% else %}{{ b.asset.code }}{% endif %} · {{ b.asset.lab.title }}</p>
+    <p class="return-place">{% icon 'map-pin' %}{{ b.asset.lab.room }} · {{ b.asset.lab.pickup }}</p>
+    <details class="loan-parts">
+      <summary>Что вернуть {% icon 'chevron-down' %}</summary>
+      {% for line in b.parts_list %}<div><a href="{% url 'asset' line.asset.pk %}">{{ line.asset.title }} {{ line.asset.model }} · {{ line.asset.code }}</a>
+        {% if line.issued_kit %}<small>{{ line.issued_kit|join:", " }}</small>{% endif %}</div>{% endfor %}
+    </details>
+  </div>
+  <div class="loan-deadline{% if b.late %} overdue{% elif b.soon %} due-soon{% endif %}">
+    <span>{% icon 'clock-3' %}{% if b.late %}Срок прошёл{% else %}Вернуть до{% endif %}</span>
+    <time datetime="{{ b.end|date:'c' }}">{{ b.end|date:"j E, H:i" }}</time>
+    <small>{% if b.late %}Просрочено на {{ b.end|timesince:now }}{% else %}Осталось {{ b.end|timeuntil:now }}{% endif %}</small>
+  </div>
+  <div class="loan-actions">
+    {% if b.pending %}<span class="badge warn">Продление на рассмотрении</span>{% endif %}
+    <a class="button{% if not b.pending %} primary{% endif %}" href="{% url 'booking' b.pk %}#actions">{% if b.pending %}Посмотреть запрос{% else %}Продлить срок{% endif %}{% icon 'arrow-right' %}</a>
+    <a href="{% url 'ticket-new' %}?booking={{ b.pk }}">Написать в лабораторию</a>
+  </div>
+</article>
+{% endfor %}
+</div>
+{% else %}
+<section class="personal-empty">{% icon 'package-open' %}<h2>На руках пока ничего нет</h2><p>После выдачи здесь появятся приборы, сроки и место возврата.</p>
+<a class="button" href="{% url 'bookings' %}">Мои заявки {% icon 'arrow-right' %}</a></section>
+{% endif %}
+</div>
+{% endblock %}

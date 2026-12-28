@@ -38,7 +38,7 @@
       <section id="kit-{{ kit.pk }}">
         <div class="kit-title">
           <div class="kit-meta"><span>{{ kit.lab.room }} · {{ kit.lab.title }}</span>{% if not kit.active %}{% badge 'Скрыт' %}{% endif %}</div>
-          <h2>{{ kit.title }}</h2>
+          <div class="saved-kit-title"><h2>{{ kit.title }}</h2>{% if not user.employee %}{% include 'bookmark.html' with object=kit is_kit=True saved=kit.saved %}{% endif %}</div>
           <p>{{ kit.names|join:" · " }}{% if kit.size > kit.names|length %} и ещё {{ kit.extra }}{% endif %}</p>
         </div>
         <div class="kit-state">{% if kit.blocked %}{% badge kit.problem %}{% elif window %}{% badge 'Свободен' %}{% else %}{% badge 'Свободен сейчас' %}{% endif %}</div>
