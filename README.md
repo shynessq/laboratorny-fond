@@ -66,6 +66,10 @@
 | Вход | [Светлая](previews/login-phone-light.png) | [Тёмная](previews/login-phone-dark.png) | [Светлая](previews/login-desktop-light.png) | [Тёмная](previews/login-desktop-dark.png) |
 | Регистрация | [Светлая](previews/register-phone-light.png) | [Тёмная](previews/register-phone-dark.png) | [Светлая](previews/register-desktop-light.png) | [Тёмная](previews/register-desktop-dark.png) |
 | Каталог | [Светлая](previews/catalog-phone-light.png) | [Тёмная](previews/catalog-phone-dark.png) | [Светлая](previews/catalog-desktop-light.png) | [Тёмная](previews/catalog-desktop-dark.png) |
+| Мои приборы | [Светлая](previews/my-devices-phone-light.png) | [Тёмная](previews/my-devices-phone-dark.png) | [Светлая](previews/my-devices-desktop-light.png) | [Тёмная](previews/my-devices-desktop-dark.png) |
+| Продление выдачи | [Светлая](previews/extension-phone-light.png) | [Тёмная](previews/extension-phone-dark.png) | [Светлая](previews/extension-desktop-light.png) | [Тёмная](previews/extension-desktop-dark.png) |
+| Уведомления | [Светлая](previews/notifications-phone-light.png) | [Тёмная](previews/notifications-phone-dark.png) | [Светлая](previews/notifications-desktop-light.png) | [Тёмная](previews/notifications-desktop-dark.png) |
+| Избранное | [Светлая](previews/favorites-phone-light.png) | [Тёмная](previews/favorites-phone-dark.png) | [Светлая](previews/favorites-desktop-light.png) | [Тёмная](previews/favorites-desktop-dark.png) |
 | Готовые комплекты | [Светлая](previews/kits-phone-light.png) | [Тёмная](previews/kits-phone-dark.png) | [Светлая](previews/kits-desktop-light.png) | [Тёмная](previews/kits-desktop-dark.png) |
 | Редактор комплектов | [Светлая](previews/kit-edit-phone-light.png) | [Тёмная](previews/kit-edit-phone-dark.png) | [Светлая](previews/kit-edit-desktop-light.png) | [Тёмная](previews/kit-edit-desktop-dark.png) |
 | Общее время | [Светлая](previews/checkout-phone-light.png) | [Тёмная](previews/checkout-phone-dark.png) | [Светлая](previews/checkout-desktop-light.png) | [Тёмная](previews/checkout-desktop-dark.png) |
