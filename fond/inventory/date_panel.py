@@ -3,11 +3,13 @@
 from calendar import Calendar, monthrange
 from datetime import timedelta
 
+from django.db.models import Q
 from django.utils import timezone
 
 from .availability import DAY, midnight
 from .domain import bookings_for
 from .models import Booking
+from .month import month_summary
 
 
 def month_step(day, delta):
@@ -17,7 +19,7 @@ def month_step(day, delta):
     )
 
 
-def date_panel(user, day, lab=None):
+def date_panel(user, day, lab=None, assets=None, window=None):
     weeks = Calendar().monthdatescalendar(day.year, day.month)
     first, last = weeks[0][0], weeks[-1][-1]
     # A kit has one agenda entry, irrespective of how many instruments it contains.
@@ -35,6 +37,13 @@ def date_panel(user, day, lab=None):
     )
     if user.employee and lab:
         bookings = bookings.filter(asset__lab=lab)
+    month = {}
+    if assets is not None:
+        month = month_summary(assets, weeks, day, window)
+        companions = Booking.objects.filter(asset__in=assets, parent__isnull=False)
+        bookings = bookings.filter(
+            Q(asset__in=assets) | Q(pk__in=companions.values("parent_id"))
+        )
     markers = set()
     agenda = []
     for booking in bookings:
@@ -56,6 +65,7 @@ def date_panel(user, day, lab=None):
             markers.add(left)
             left += DAY
     return {
+        **month,
         "weeks": weeks,
         "markers": markers,
         "count": len(agenda),

@@ -1,6 +1,28 @@
 {% load fund_ui %}
   {% if fragment and by_date %}{% include 'calendar-dates.html' %}{% endif %}
   <section class="schedule" id="schedule" aria-label="Расписание">
+    {% if by_date %}
+    <div class="date-summary">
+      {% with d=panel.selected %}
+        {% if not panel.total %}Нет приборов
+        {% elif d.kind == "past" %}Были заняты · {{ d.busy }} из {{ panel.total }}
+        {% else %}
+          <span>Свободно <b>{{ d.free }}</b></span>
+          <span>Занято <b>{{ d.busy }}</b></span>
+          {% if panel.unavailable %}<span>Недоступно <b>{{ panel.unavailable }}</b></span>{% endif %}
+        {% endif %}
+      {% endwith %}
+    </div>
+  {% if panel.agenda %}
+    <details class="day-agenda">
+      <summary>{% if user.employee %}Заявки{% else %}Мои заявки{% endif %} · {{ panel.count }} {% icon 'chevron-down' %}</summary>
+      {% for entry in panel.agenda %}
+      <a href="{% url 'booking' entry.booking.pk %}"><strong>{{ entry.start }}–{{ entry.end }}</strong><span>{{ entry.booking.summary }}</span><small>{{ entry.booking.label }} · {{ entry.booking.number }}</small></a>
+      {% endfor %}
+      {% if panel.more %}<a href="{% url 'bookings' %}">Все заявки</a>{% endif %}
+    </details>
+  {% endif %}
+    {% endif %}
     <header class="period"{% if by_date %} hidden{% endif %}>
       <div class="range">
         <h2 class="week-view">{% if cal.days.0.year != cal.days.6.year %}{{ cal.days.0|date:"j E Y" }}{% elif cal.days.0.month != cal.days.6.month %}{{ cal.days.0|date:"j E" }}{% else %}{{ cal.days.0|date:"j" }}{% endif %} – {{ cal.days.6|date:"j E Y" }}</h2>

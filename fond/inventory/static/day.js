@@ -391,7 +391,7 @@
     const next=JSON.parse(schedule.querySelector("#day-data").textContent);
     if (next.owner!==data.owner || next.employee!==data.employee) {location.assign(url);return;}
     if (change?.push) history.pushState(null,"",url);
-    if (dates) dates.setDay(doc,next.day,!change || change.browse);
+    if (dates) dates.setDay(doc,next.day,change);
     const open=document.querySelector("dialog.day-detail[open]");
     const popupId=open?.id;
     const focus=document.activeElement.closest("[data-asset]")?.dataset.asset;

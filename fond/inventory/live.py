@@ -250,7 +250,13 @@ def calendar(request):
     ctx.update(
         by_date=by_date,
         fragment=partial,
-        panel=date_panel(request.user, cal["day"], ctx["selected_lab"])
+        panel=date_panel(
+            request.user,
+            cal["day"],
+            ctx["selected_lab"],
+            ctx["month_assets"],
+            ctx["window"],
+        )
         if by_date
         else None,
         now=clock(),

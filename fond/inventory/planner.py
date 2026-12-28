@@ -140,6 +140,7 @@ def planner(user, params):
     if term:
         assets = search(assets, term)
     start, end = (params.get(k, "")[:8] for k in ("from", "to"))
+    month_assets = assets
     window, error = read_window(day, start, end)
     if error:
         assets = assets.none()
@@ -172,6 +173,7 @@ def planner(user, params):
         ]
     return {
         "cal": cal,
+        "month_assets": month_assets,
         "labs": labs,
         "selected_lab": lab,
         "term": term,

@@ -11,7 +11,7 @@
     <div class="calendar-tools">
       {% if not user.employee %}<a class="calendar-wait" href="{% url 'waiting' %}" aria-label="Лист ожидания">{% icon 'bell' %}<span>Лист ожидания</span><b data-ready-count hidden></b></a>{% endif %}
       <nav class="view-toggle" aria-label="Вид календаря">
-        <a href="{% querystring view='day' %}" {% if by_date %}aria-current="page"{% endif %}>По дням</a>
+        <a href="{% querystring view='day' %}" {% if by_date %}aria-current="page"{% endif %}>Месяц</a>
         <a href="{% querystring view='hours' %}" {% if day_view and not by_date %}aria-current="page"{% endif %}>По часам</a>
         <a href="{% querystring view='week' %}" class="week-mode" {% if not day_view %}aria-current="page"{% endif %}>Неделя</a>
       </nav>
@@ -20,17 +20,15 @@
   </header>
 
   {% if by_date %}
-  <div class="date-layout">
-    {% include 'calendar-dates.html' %}
-    <div class="date-main">
-      <div class="date-caption">
-        <h2 aria-live="polite">{{ cal.day|date:"l, j E"|capfirst }}</h2>
-        <button type="button" class="plain" id="compare-toggle" aria-pressed="false" hidden>{% icon 'layers' %}<span>Выбрать несколько</span></button>
-      </div>
+  <button type="button" class="month-filter-toggle" aria-controls="calendar-search" aria-expanded="{% if window_error %}true{% else %}false{% endif %}" hidden>
+    {% icon 'search' %}
+    <span>{% if filtered %}{{ term|default:"Все приборы" }}{% if selected_lab %} · {{ selected_lab.room }}{% endif %}{% if window %} · {{ duration_start }}–{{ duration_end }}{% endif %}{% else %}Поиск и фильтры{% endif %}</span>
+    {% icon 'chevron-down' %}
+  </button>
   {% endif %}
   <form method="get" class="calendar-search" id="calendar-search">
     {% if not day_view %}<input type="hidden" name="view" value="week">{% elif not by_date %}<input type="hidden" name="view" value="hours">{% endif %}
-    <label class="search">{% icon 'search' %}<input type="search" name="q" value="{{ term }}" maxlength="100" aria-label="Поиск прибора" placeholder="Поиск прибора"></label>
+    <label class="search">{% icon 'search' %}<input type="search" name="q" value="{{ term }}" maxlength="100" aria-label="Поиск прибора" placeholder="Название или номер"></label>
     <label class="lab-choice"><span class="sr">Лаборатория</span>
       <span class="lab-value" aria-hidden="true"><span>{% if selected_lab %}{{ selected_lab.room }} · {{ selected_lab.title }}{% else %}Все лаборатории{% endif %}</span>{% icon 'chevron-down' %}</span>
       <select name="lab"><option value="">Все лаборатории</option>{% for l in labs %}<option value="{{ l.pk }}" {% if selected_lab == l %}selected{% endif %}>{{ l.room }} · {{ l.title }}</option>{% endfor %}</select>
@@ -51,8 +49,19 @@
     <button class="find-instrument primary" type="submit">Найти</button>
   </form>
 
+  {% if by_date %}
+  <div class="date-layout">
+    {% include 'calendar-dates.html' %}
+    <div class="date-main">
+      <div class="date-caption">
+        <a href="#date-panel" class="month-return" aria-label="Вернуться к месяцу">{% icon 'calendar-days' %}</a>
+        <h2 tabindex="-1" aria-live="polite">{{ cal.day|date:"j E, D"|lower }}</h2>
+        <button type="button" class="plain" id="compare-toggle" aria-pressed="false" hidden>{% icon 'layers' %}<span>Выбрать несколько</span></button>
+      </div>
+  {% endif %}
   {% include 'schedule.html' %}
   {% if by_date %}</div></div>{% endif %}
+  <template id="month-icon">{% icon 'calendar-days' %}</template>
   <template id="next-icon">{% icon 'chevron-right' %}</template>
   {% if not user.employee %}{% include 'calendar-action.html' %}{% endif %}
 </div>

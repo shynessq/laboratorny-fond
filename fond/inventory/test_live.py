@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from .availability import DAY, HOUR, midnight
 from .date_panel import date_panel, month_step
-from .domain import apply_booking, service_asset
+from .domain import apply_booking, assets_for, service_asset
 from .live import snapshot, stamp
 from .models import Asset, Booking, Lab, Member, Watch, Work
 from .waiting import watch_rows
@@ -60,6 +60,88 @@ class LiveTests(TestCase):
 
     def pulse(self):
         return self.client.get(reverse("updates"), {"calendar": 1}).json()
+
+    def month(self, **params):
+        response = self.client.get(reverse("calendar"), {"date": self.day, **params})
+        return response.context["panel"]
+
+    def test_month_uses_full_scope_and_hides_other_borrowers(self):
+        for i in range(14):
+            Asset.objects.create(lab=self.lab, code=f"X-{i}", title="Микроскоп")
+        self.hold(self.c)
+        self.hold(Asset.objects.get(code="X-9"))
+        # The number of queries does not grow with the number of dates or instruments.
+        with self.assertNumQueries(3):
+            panel = date_panel(self.me, self.day, assets=assets_for(self.me))
+        self.assertEqual(panel["total"], 17)
+        self.assertEqual(panel["selected"]["free"], 15)
+        self.assertEqual(panel["markers"], set())
+        scoped = self.month(q="микроскоп", page=2)
+        self.assertEqual((scoped["total"], scoped["selected"]["busy"]), (14, 1))
+        self.client.force_login(self.tech)
+        self.assertEqual(self.month()["selected"]["free"], 15)
+        self.assertEqual(self.month(q=self.c.code)["total"], 0)
+
+    def test_month_counts_instruments_once_and_uses_half_open_intervals(self):
+        left = midnight(self.day)
+        self.hold(start=left, end=self.start)
+        self.hold(start=self.start, end=left + DAY)
+        self.hold(self.b, user=self.me, state=S.WAIT)
+        self.hold(self.c, state=S.CANCEL)
+        panel = self.month()
+        self.assertEqual(panel["markers"], {self.day})
+        cell = panel["selected"]
+        self.assertEqual((cell["free"], cell["busy"], cell["partial"]), (2, 1, 0))
+        single = self.month(q=self.a.code)
+        self.assertEqual(single["selected"]["kind"], "full")
+        self.assertEqual(single["markers"], set())
+        following = self.month(q=self.a.code, date=self.day + DAY)
+        self.assertEqual(following["selected"]["kind"], "clear")
+
+    def test_month_checks_each_date_against_time_and_maintenance(self):
+        self.hold()
+        self.hold(self.a, start=self.start + DAY, end=self.start + DAY + HOUR)
+        Work.objects.create(asset=self.b, reason="Проверка")
+        self.hold(self.b)
+        self.assertEqual(self.month()["unavailable"], 1)
+        self.assertEqual(self.month()["selected"]["free"], 1)
+        self.assertEqual(self.month(q=self.a.code)["selected"]["period"], "10:00–12:00")
+        panel = self.month(**{"from": "11:00", "to": "13:00"})
+        self.assertEqual(panel["selected"]["free"], 1)
+        cells = {c["day"]: c for row in panel["rows"] for c in row}
+        if self.day + DAY in cells:
+            self.assertEqual(cells[self.day + DAY]["free"], 2)
+        self.assertEqual(
+            self.month(q=self.a.code, **{"from": "12:00", "to": "13:00"})["selected"][
+                "free"
+            ],
+            1,
+        )
+
+    def test_month_overdue_return_and_actual_usage(self):
+        old = timezone.localdate() - 3 * DAY
+        issued = midnight(old) + HOUR
+        self.hold(state=S.OUT, issued=issued, start=issued, end=issued + HOUR)
+        self.hold(
+            self.b,
+            state=S.DONE,
+            issued=issued,
+            returned=issued + HOUR,
+            start=issued,
+            end=self.end,
+        )
+        self.assertEqual(self.month()["selected"]["busy"], 1)
+        self.assertEqual(self.month(q=self.a.code)["selected"]["kind"], "full")
+        past = self.month(date=old)["selected"]
+        self.assertEqual((past["kind"], past["busy"]), ("past", 2))
+
+    def test_month_filter_on_secondary_kit_instrument_keeps_one_agenda_entry(self):
+        root = self.hold(user=self.me)
+        self.hold(self.b, user=self.me, parent=root)
+        panel = self.month(q=self.b.code)
+        self.assertEqual(panel["count"], 1)
+        self.assertEqual(panel["agenda"][0]["booking"], root)
+        self.assertEqual(panel["selected"]["partial"], 1)
 
     def test_default_view_shows_real_days_and_keeps_alternate_views(self):
         url = reverse("calendar")
